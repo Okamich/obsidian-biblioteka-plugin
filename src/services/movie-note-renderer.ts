@@ -1,3 +1,4 @@
+import { stringifyYaml } from "obsidian";
 import { MovieRecord } from "../models/movie";
 import { renderRatingsTable } from "./ratings-renderer";
 
@@ -14,10 +15,7 @@ interface RenderMovieNoteOptions {
 
 export function renderMovieNote(options: RenderMovieNoteOptions): { content: string; baseName: string } {
   const { properties, title, posterPath, plot, ratings, fileNameTemplate, year, identity } = options;
-  const frontmatter = Object.entries(properties)
-    .filter(([, value]) => value !== undefined && value !== null && value !== "")
-    .map(([key, value]) => `${yamlPropertyKey(key)}: ${yamlValue(value)}`)
-    .join("\n");
+  const frontmatter = stringifyYaml(properties).trimEnd();
   const body = [
     `# ${title}`,
     posterPath ? `![[${posterPath}]]` : "",
@@ -28,14 +26,6 @@ export function renderMovieNote(options: RenderMovieNoteOptions): { content: str
   const fileName = renderFileNameTemplate(fileNameTemplate, title, year);
   const baseName = sanitizeFileName(fileName) || `media-${identity}`;
   return { content, baseName };
-}
-
-function yamlPropertyKey(value: string): string {
-  return /^[A-Za-z_][A-Za-z0-9_-]*$/.test(value) ? value : JSON.stringify(value);
-}
-
-function yamlValue(value: unknown): string {
-  return JSON.stringify(value) ?? "null";
 }
 
 function renderFileNameTemplate(template: string, title: string, year: string): string {
