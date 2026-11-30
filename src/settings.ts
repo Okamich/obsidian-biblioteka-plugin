@@ -61,13 +61,15 @@ export function getMovieFieldPropertyError(
   movieFields: Record<MovieField, MovieFieldSetting>,
 ): string | undefined {
   const normalized = property.trim().toLocaleLowerCase();
-  if (!normalized) return "Property name cannot be empty.";
+  if (!normalized) return undefined;
   if (RESERVED_MOVIE_PROPERTIES.has(normalized)) {
     return `"${property}" is reserved for Biblioteka data.`;
   }
-  const duplicate = MOVIE_FIELD_ORDER.find((other) =>
-    other !== field && movieFields[other]?.property.trim().toLocaleLowerCase() === normalized,
-  );
+  const duplicate = normalized
+    ? MOVIE_FIELD_ORDER.find((other) =>
+      other !== field && movieFields[other]?.property.trim().toLocaleLowerCase() === normalized,
+    )
+    : undefined;
   if (duplicate) return `"${property}" is already used by ${MOVIE_FIELD_LABELS[duplicate]}.`;
   return undefined;
 }
@@ -84,7 +86,7 @@ export function normalizeMovieFieldSettings(
 
   for (const field of MOVIE_FIELD_ORDER) {
     const saved = savedFields?.[field] ?? {};
-    const candidate = typeof saved.property === "string" && saved.property.trim()
+    const candidate = typeof saved.property === "string"
       ? saved.property.trim()
       : MOVIE_FIELD_DEFAULTS[field].property;
     const key = candidate.toLocaleLowerCase();
@@ -92,16 +94,16 @@ export function normalizeMovieFieldSettings(
     const conflictsWithDefault = MOVIE_FIELD_ORDER.some((other) =>
       other !== field && MOVIE_FIELD_DEFAULTS[other].property.toLocaleLowerCase() === key,
     );
-    const invalid = RESERVED_MOVIE_PROPERTIES.has(key)
+    const invalid = Boolean(key) && (RESERVED_MOVIE_PROPERTIES.has(key)
       || (used.has(key) && !isOwnDefault)
-      || conflictsWithDefault;
+      || conflictsWithDefault);
 
     const property = invalid ? MOVIE_FIELD_DEFAULTS[field].property : candidate;
     normalized[field] = {
       enabled: field === "title" ? true : typeof saved.enabled === "boolean" ? saved.enabled : MOVIE_FIELD_DEFAULTS[field].enabled,
       property,
     };
-    used.add(property.toLocaleLowerCase());
+    if (property) used.add(property.toLocaleLowerCase());
   }
   return normalized;
 }
