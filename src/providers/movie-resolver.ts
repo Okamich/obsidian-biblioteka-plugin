@@ -71,6 +71,19 @@ async function loadOMDb(
   return fetchOMDbRecord(provider, matches[0].imdbID, enabledFields);
 }
 
+async function searchTMDBByTitle(
+  provider: TMDBProvider,
+  selection: MovieSearchSelection,
+  enabledFields?: MovieField[],
+): Promise<MovieRecord | undefined> {
+  const response = await provider.search(selection.title);
+  const matches = (response.results ?? []).filter((item: TMDBSearchItem) =>
+    isSameTitle(item.title, selection.title) && sameYear(item.release_date, selection.year),
+  );
+  if (matches.length !== 1) return undefined;
+  return fetchTMDBRecord(provider, matches[0].id, enabledFields);
+}
+
 async function loadTMDB(
   provider: TMDBProvider,
   selection: MovieSearchSelection,
@@ -88,14 +101,13 @@ async function loadTMDB(
       const exact = matches.filter((item) => isSameTitle(item.title, selection.title) && sameYear(item.release_date, selection.year));
       if (exact.length === 1) return fetchTMDBRecord(provider, exact[0].id, enabledFields);
     }
-    return undefined;
+
+    // External IDs are not guaranteed to resolve across every provider.
+    // Fall back only to a unique exact title/year match to avoid linking the
+    // note to a different film with a similar name.
+    return searchTMDBByTitle(provider, selection, enabledFields);
   }
-  const response = await provider.search(selection.title);
-  const matches = (response.results ?? []).filter((item: TMDBSearchItem) =>
-    isSameTitle(item.title, selection.title) && sameYear(item.release_date, selection.year),
-  );
-  if (matches.length !== 1) return undefined;
-  return fetchTMDBRecord(provider, matches[0].id, enabledFields);
+  return searchTMDBByTitle(provider, selection, enabledFields);
 }
 
 /**
