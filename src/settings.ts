@@ -116,7 +116,7 @@ export const DEFAULT_SETTINGS: BibliotekaSettings = {
   moviesFolder: "Media/Movies",
   movieFileNameTemplate: "{{title}} {{year}}",
   posterStorageMode: "local",
-  posterFolder: "_posters",
+  posterFolder: "Media/_posters",
   kinopoiskApiKey: "",
   omdbApiKey: "",
   tmdbApiKey: "",
