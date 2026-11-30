@@ -3,6 +3,7 @@ import { MovieField, MovieProviderId, mergeMovieRatings } from "../models/movie"
 import { resolveMovieRecord } from "../providers/movie-resolver";
 import { normalizeMediaType } from "./duplicate-service";
 import { renderRatingsTable } from "./ratings-renderer";
+import { isRatingRefreshTarget } from "./rating-refresh-target";
 import { BibliotekaSettings, MOVIE_FIELD_DEFAULTS, MOVIE_FIELD_ORDER } from "../settings";
 
 export async function refreshRatings(app: App, settings: BibliotekaSettings): Promise<void> {
@@ -19,7 +20,7 @@ export async function refreshRatings(app: App, settings: BibliotekaSettings): Pr
   const files = app.vault.getMarkdownFiles();
   const targets = files.filter((file) => {
     const fm = app.metadataCache.getFileCache(file)?.frontmatter;
-    return Boolean(fm?.source_ids || fm?.kinopoisk_id || fm?.imdb_id);
+    return isRatingRefreshTarget(file.path, fm, settings.moviesFolder);
   });
   if (targets.length === 0) {
     new Notice("No Biblioteka notes with provider IDs were found.");
@@ -54,12 +55,17 @@ export async function refreshRatings(app: App, settings: BibliotekaSettings): Pr
         (provider, error) => console.warn(`Biblioteka: ${provider} ratings refresh failed for ${file.path}`, error),
         getEnabledMovieFields(settings),
       );
-      if (record.ratings.length === 0) continue;
+      const hasNewSourceIds = Object.entries(record.sourceIds).some(([provider, id]) =>
+        Boolean(id) && String(ids[provider as MovieProviderId] ?? "") !== String(id),
+      );
+      if (record.ratings.length === 0 && !hasNewSourceIds) continue;
 
       let mergedRatings = mergeMovieRatings(fm.ratings, record.ratings);
       await app.fileManager.processFrontMatter(file, (frontmatter) => {
-        mergedRatings = mergeMovieRatings(frontmatter.ratings, record.ratings);
-        frontmatter.ratings = mergedRatings;
+        if (record.ratings.length) {
+          mergedRatings = mergeMovieRatings(frontmatter.ratings, record.ratings);
+          frontmatter.ratings = mergedRatings;
+        }
         const existingIds = (frontmatter.source_ids && typeof frontmatter.source_ids === "object")
           ? frontmatter.source_ids as Record<string, string>
           : {};
@@ -67,16 +73,18 @@ export async function refreshRatings(app: App, settings: BibliotekaSettings): Pr
         frontmatter.sources = [...new Set([...Object.keys(existingIds), ...Object.keys(record.sourceIds)].map((id) => getProviderDisplayName(id as MovieProviderId)))];
       });
 
-      const current = await app.vault.read(file);
-      const start = "<!-- biblioteka:ratings:start -->";
-      const end = "<!-- biblioteka:ratings:end -->";
-      const block = [start, "## Ratings", "", renderRatingsTable(mergedRatings), end].join("\n");
-      const startIndex = current.indexOf(start);
-      const endIndex = current.indexOf(end);
-      const next = startIndex >= 0 && endIndex > startIndex
-        ? current.slice(0, startIndex) + block + current.slice(endIndex + end.length)
-        : `${current.trimEnd()}\n\n${block}\n`;
-      await app.vault.modify(file, next);
+      if (record.ratings.length) {
+        const current = await app.vault.read(file);
+        const start = "<!-- biblioteka:ratings:start -->";
+        const end = "<!-- biblioteka:ratings:end -->";
+        const block = [start, "## Ratings", "", renderRatingsTable(mergedRatings), end].join("\n");
+        const startIndex = current.indexOf(start);
+        const endIndex = current.indexOf(end);
+        const next = startIndex >= 0 && endIndex > startIndex
+          ? current.slice(0, startIndex) + block + current.slice(endIndex + end.length)
+          : `${current.trimEnd()}\n\n${block}\n`;
+        await app.vault.modify(file, next);
+      }
       updated++;
     } catch (error) {
       failed++;
