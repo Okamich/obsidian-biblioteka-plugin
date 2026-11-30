@@ -2,6 +2,14 @@ export type MovieProviderId = "kinopoisk" | "omdb" | "tmdb";
 
 export type MediaType = "movie" | "series" | "tv_show" | "game";
 
+export function normalizeMediaType(value: unknown): MediaType {
+  const normalized = String(value ?? "").trim().toLocaleLowerCase().replace(/[ _-]+/g, "");
+  if (["series", "tvseries", "сериал", "минисериал", "miniseries"].includes(normalized)) return "series";
+  if (["tvshow", "телешоу"].includes(normalized)) return "tv_show";
+  if (["game", "игра"].includes(normalized)) return "game";
+  return "movie";
+}
+
 export type MovieField =
   | "title"
   | "originalTitle"
