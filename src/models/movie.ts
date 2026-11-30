@@ -1,5 +1,7 @@
 export type MovieProviderId = "kinopoisk" | "omdb" | "tmdb";
 
+export type MediaType = "movie" | "series" | "tv_show" | "game";
+
 export type MovieField =
   | "title"
   | "originalTitle"
@@ -30,7 +32,7 @@ export interface PosterCandidate {
 }
 
 export interface MovieRecord {
-  type: "Фильм" | "Сериал" | "ТВ-шоу";
+  type: MediaType;
   title: string;
   originalTitle: string;
   year: number | null;
@@ -55,7 +57,7 @@ export interface MovieRecord {
   tags: string[];
 }
 
-export function createEmptyMovieRecord(type: MovieRecord["type"] = "Фильм"): MovieRecord {
+export function createEmptyMovieRecord(type: MovieRecord["type"] = "movie"): MovieRecord {
   return {
     type,
     title: "",
