@@ -237,7 +237,7 @@ export class MediaSearchModal extends Modal {
             async (file) => {
               button.setText("Updating…");
               try {
-                await updateMovieNoteFromPreview(this.app, file, record, values, this.plugin.settings);
+                await updateMovieNoteFromPreview(this.app, file, record, values, this.plugin.settings, posterUrl);
                 new Notice(`Updated: ${file.path}`);
                 this.close();
               } catch (error) {
