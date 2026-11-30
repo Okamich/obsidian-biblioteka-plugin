@@ -2,7 +2,7 @@ import { App, Notice, TFile } from "obsidian";
 import { MovieField, MovieRecord, MovieProviderId, mergeMovieRatings } from "../models/movie";
 import { renderRatingsTable } from "./ratings-renderer";
 import { saveRemoteImage } from "./note-file-service";
-import { shouldAttachPoster } from "./poster-utils";
+import { shouldApplyPoster } from "./poster-utils";
 
 type MovieFieldSetting = { enabled: boolean; property: string };
 type MovieFields = Record<string, string>;
@@ -71,11 +71,11 @@ export async function updateExistingMovieNote(
   }
 
   let localPosterPath = "";
-  const existingPoster = app.metadataCache.getFileCache(file)?.frontmatter?.poster;
-  const incomingPoster = posterUrl || record.poster;
-  if (shouldAttachPoster(existingPoster, incomingPoster)) {
+  let previousPosterPath = "";
+  const incomingPoster = posterUrl.trim() || record.poster;
+  if (shouldApplyPoster(incomingPoster)) {
     const folder = moviesFolder.trim().replace(/^\/+|\/+$/g, "") || "Media/Movies";
-    const identity = getPosterIdentity(sourceIds, file.basename);
+    const identity = getPosterIdentity(sourceIds, file.basename, incomingPoster);
     try {
       localPosterPath = await saveRemoteImage(app, incomingPoster, `${folder}/_posters`, identity);
     } catch (error) {
@@ -100,7 +100,8 @@ export async function updateExistingMovieNote(
     }
     const existingTags = Array.isArray(fm.tags) ? fm.tags as string[] : typeof fm.tags === "string" ? [fm.tags] : [];
     fm.tags = [...new Set([...existingTags, ...tags, "Biblioteka"])];
-    if (localPosterPath && shouldAttachPoster(fm.poster, localPosterPath)) {
+    if (localPosterPath && fm.poster !== localPosterPath) {
+      previousPosterPath = typeof fm.poster === "string" ? fm.poster : "";
       fm.poster = localPosterPath;
       posterWasAttached = true;
     }
@@ -112,8 +113,8 @@ export async function updateExistingMovieNote(
 
   const current = await app.vault.read(file);
   let next = current;
-  if (posterWasAttached && !next.includes(`![[${localPosterPath}]]`)) {
-    next = insertPosterEmbed(next, localPosterPath);
+  if (posterWasAttached) {
+    next = replacePosterEmbed(next, previousPosterPath, localPosterPath);
   }
 
   const start = "<!-- biblioteka:ratings:start -->";
@@ -145,6 +146,19 @@ export async function updateExistingMovieNote(
   if (next !== current) await app.vault.modify(file, next);
 }
 
+
+function replacePosterEmbed(content: string, previousPosterPath: string, posterPath: string): string {
+  const nextEmbed = `![[${posterPath}]]`;
+  if (previousPosterPath) {
+    const previousEmbed = `![[${previousPosterPath}]]`;
+    const previousIndex = content.indexOf(previousEmbed);
+    if (previousIndex >= 0) {
+      return `${content.slice(0, previousIndex)}${nextEmbed}${content.slice(previousIndex + previousEmbed.length)}`;
+    }
+  }
+  if (content.includes(nextEmbed)) return content;
+  return insertPosterEmbed(content, posterPath);
+}
 
 function insertPosterEmbed(content: string, posterPath: string): string {
   const embed = `![[${posterPath}]]`;
