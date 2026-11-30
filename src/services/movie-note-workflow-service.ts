@@ -38,7 +38,7 @@ export async function updateMovieNoteFromPreview(
   values: MovieNoteValues,
   settings: BibliotekaSettings,
 ): Promise<void> {
-  await updateExistingMovieNote(app, file, record, values, settings.movieFields);
+  await updateExistingMovieNote(app, file, record, values, settings.movieFields, settings.moviesFolder);
 }
 
 export async function createMovieNoteFromPreview(
