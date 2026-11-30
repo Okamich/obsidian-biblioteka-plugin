@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createEmptyMovieRecord, mergeMovieRecord } from "./movie";
 
 describe("provider identity accumulation", () => {
+  it("uses a canonical machine-readable media type by default", () => {
+    expect(createEmptyMovieRecord().type).toBe("movie");
+    expect(createEmptyMovieRecord("series").type).toBe("series");
+    expect(createEmptyMovieRecord("tv_show").type).toBe("tv_show");
+    expect(createEmptyMovieRecord("game").type).toBe("game");
+  });
   it("keeps IDs discovered by earlier providers available to later providers", () => {
     const identity = createEmptyMovieRecord();
 
