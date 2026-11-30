@@ -126,8 +126,8 @@ function getPosterIdentity(record: MovieRecord, posterUrl: string): string {
 }
 
 function resolvePosterFolder(moviesFolder: string, posterFolder: string): string {
-  const relative = normalizeVaultPath(posterFolder) || "_posters";
-  return normalizeVaultPath(`${moviesFolder}/${relative}`);
+  const configured = normalizeVaultPath(posterFolder) || "_posters";
+  return configured.includes("/") ? configured : normalizeVaultPath(`${moviesFolder}/${configured}`);
 }
 
 function normalizeVaultPath(path: string): string {
