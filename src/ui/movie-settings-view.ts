@@ -89,6 +89,27 @@ export function renderMovieSettings(containerEl: HTMLElement, app: App, plugin: 
       down.setAttribute("aria-label", `Move ${label} down`);
       down.disabled = plugin.settings.providerOrder[plugin.settings.providerOrder.length - 1] === providerId;
       down.addEventListener("click", () => void moveProvider(providerId, 1));
+
+      row.addEventListener("dragstart", (event) => {
+        event.dataTransfer?.setData("text/plain", providerId);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+        row.addClass("is-dragging");
+      });
+      row.addEventListener("dragend", () => row.removeClass("is-dragging"));
+      row.addEventListener("dragover", (event) => event.preventDefault());
+      row.addEventListener("drop", (event) => {
+        event.preventDefault();
+        const dragged = event.dataTransfer?.getData("text/plain") as MovieProviderId;
+        if (!dragged || dragged === providerId) return;
+        const order = [...plugin.settings.providerOrder];
+        const from = order.indexOf(dragged);
+        const to = order.indexOf(providerId);
+        if (from < 0 || to < 0) return;
+        order.splice(from, 1);
+        order.splice(to, 0, dragged);
+        plugin.settings.providerOrder = order;
+        void plugin.saveSettings().then(renderProviderRows);
+      });
     }
   };
   renderProviderRows();
