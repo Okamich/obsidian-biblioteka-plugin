@@ -39,7 +39,17 @@ export async function updateMovieNoteFromPreview(
   settings: BibliotekaSettings,
   posterUrl: string,
 ): Promise<void> {
-  await updateExistingMovieNote(app, file, record, values, settings.movieFields, settings.moviesFolder, posterUrl);
+  await updateExistingMovieNote(
+    app,
+    file,
+    record,
+    values,
+    settings.movieFields,
+    settings.moviesFolder,
+    posterUrl,
+    settings.posterStorageMode === "remote" ? "remote" : "local",
+    settings.posterFolder || "_posters",
+  );
 }
 
 export async function createMovieNoteFromPreview(
@@ -53,6 +63,8 @@ export async function createMovieNoteFromPreview(
     moviesFolder: settings.moviesFolder,
     fileNameTemplate: settings.movieFileNameTemplate,
     movieFields: settings.movieFields,
+    posterStorageMode: settings.posterStorageMode === "remote" ? "remote" : "local",
+    posterFolder: settings.posterFolder || "_posters",
   });
 }
 
