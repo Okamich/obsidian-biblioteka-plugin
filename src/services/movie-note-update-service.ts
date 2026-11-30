@@ -34,6 +34,7 @@ export async function updateExistingMovieNote(
   fields: MovieFields,
   movieFields: Record<MovieField, MovieFieldSetting>,
   moviesFolder: string,
+  posterUrl: string,
 ): Promise<void> {
   const read = (key: string): string => fields[key] ?? "";
   const sourceIds = { ...record.sourceIds };
@@ -71,11 +72,12 @@ export async function updateExistingMovieNote(
 
   let localPosterPath = "";
   const existingPoster = app.metadataCache.getFileCache(file)?.frontmatter?.poster;
-  if (shouldAttachPoster(existingPoster, record.poster)) {
+  const incomingPoster = posterUrl || record.poster;
+  if (shouldAttachPoster(existingPoster, incomingPoster)) {
     const folder = moviesFolder.trim().replace(/^\/+|\/+$/g, "") || "Media/Movies";
     const identity = getPosterIdentity(sourceIds, file.basename);
     try {
-      localPosterPath = await saveRemoteImage(app, record.poster, `${folder}/_posters`, identity);
+      localPosterPath = await saveRemoteImage(app, incomingPoster, `${folder}/_posters`, identity);
     } catch (error) {
       console.warn("Biblioteka: poster download failed during note update", error);
       new Notice("The note was updated, but its poster could not be downloaded.");
@@ -98,7 +100,7 @@ export async function updateExistingMovieNote(
     }
     const existingTags = Array.isArray(fm.tags) ? fm.tags as string[] : typeof fm.tags === "string" ? [fm.tags] : [];
     fm.tags = [...new Set([...existingTags, ...tags, "Biblioteka"])];
-    if (localPosterPath && !fm.poster) {
+    if (localPosterPath && shouldAttachPoster(fm.poster, localPosterPath)) {
       fm.poster = localPosterPath;
       posterWasAttached = true;
     }
