@@ -13,6 +13,12 @@ describe("movie field property settings", () => {
       .toContain("reserved");
   });
 
+  it("allows empty property names to fall back to defaults", () => {
+    expect(getMovieFieldPropertyError("genres", "", DEFAULT_SETTINGS.movieFields)).toBeUndefined();
+    const normalized = normalizeMovieFieldSettings({ genres: { property: "" } });
+    expect(normalized.genres.property).toBe("");
+  });
+
   it("rejects duplicate property names", () => {
     expect(getMovieFieldPropertyError("genres", "title", DEFAULT_SETTINGS.movieFields))
       .toContain("already used by Title");
