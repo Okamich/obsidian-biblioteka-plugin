@@ -136,7 +136,13 @@ export async function resolveMovieRecord(
       else if (providerId === "kinopoisk") incoming = await loadKinopoisk(new KinopoiskProvider(key), selection, identityRecord ?? record, enabledFields);
       else if (providerId === "omdb") incoming = await loadOMDb(new OMDbProvider(key), selection, identityRecord ?? record, enabledFields);
       else incoming = await loadTMDB(new TMDBProvider(key), selection, identityRecord ?? record, enabledFields);
-      if (incoming) mergeMovieRecord(record, incoming, providerId, enabledFields);
+      if (incoming) {
+        mergeMovieRecord(record, incoming, providerId, enabledFields);
+        // Keep cross-provider IDs accumulated so later providers can resolve
+        // through identifiers discovered earlier in this same refresh.
+        if (identityRecord) mergeMovieRecord(identityRecord, incoming, providerId, enabledFields);
+        else identityRecord = incoming;
+      }
     } catch (error) {
       onProviderError?.(providerId, error);
     }
