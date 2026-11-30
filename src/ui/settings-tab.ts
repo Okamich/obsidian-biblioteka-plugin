@@ -53,7 +53,7 @@ export class BibliotekaSettingTab extends PluginSettingTab {
         text.setPlaceholder("_posters")
           .setValue(this.plugin.settings.posterFolder || "_posters")
           .onChange(async (value) => {
-            this.plugin.settings.posterFolder = value.trim().replace(/^\\/+|\\/+$/g, "") || "_posters";
+            this.plugin.settings.posterFolder = value.trim().replace(/^\/+|\/+$/g, "") || "_posters";
             await this.plugin.saveSettings();
           });
         new FolderSuggest(this.app, text.inputEl);
