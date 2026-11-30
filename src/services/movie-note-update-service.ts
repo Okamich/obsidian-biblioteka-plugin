@@ -3,6 +3,7 @@ import { MovieField, MovieRecord, MovieProviderId, mergeMovieRatings } from "../
 import { renderRatingsTable } from "./ratings-renderer";
 import { saveRemoteImage } from "./note-file-service";
 import { shouldApplyPoster } from "./poster-utils";
+import type { PosterStorageMode } from "../settings";
 
 type MovieFieldSetting = { enabled: boolean; property: string };
 type MovieFields = Record<string, string>;
@@ -35,6 +36,8 @@ export async function updateExistingMovieNote(
   movieFields: Record<MovieField, MovieFieldSetting>,
   moviesFolder: string,
   posterUrl: string,
+  posterStorageMode: PosterStorageMode,
+  posterFolder: string,
 ): Promise<void> {
   const read = (key: string): string => fields[key] ?? "";
   const sourceIds = { ...record.sourceIds };
@@ -70,17 +73,22 @@ export async function updateExistingMovieNote(
     }
   }
 
-  let localPosterPath = "";
-  let previousPosterPath = "";
+  let posterReference = "";
+  let previousPosterReference = "";
   const incomingPoster = posterUrl.trim() || record.poster;
   if (shouldApplyPoster(incomingPoster)) {
-    const folder = moviesFolder.trim().replace(/^\/+|\/+$/g, "") || "Media/Movies";
-    const identity = getPosterIdentity(sourceIds, file.basename, incomingPoster);
-    try {
-      localPosterPath = await saveRemoteImage(app, incomingPoster, `${folder}/_posters`, identity);
-    } catch (error) {
-      console.warn("Biblioteka: poster download failed during note update", error);
-      new Notice("The note was updated, but its poster could not be downloaded.");
+    if (posterStorageMode === "remote") {
+      posterReference = incomingPoster;
+    } else {
+      const folder = normalizeVaultPath(moviesFolder) || "Media/Movies";
+      const posterDestination = resolvePosterFolder(folder, posterFolder);
+      const identity = getPosterIdentity(sourceIds, file.basename, incomingPoster);
+      try {
+        posterReference = await saveRemoteImage(app, incomingPoster, posterDestination, identity);
+      } catch (error) {
+        console.warn("Biblioteka: poster download failed during note update", error);
+        new Notice("The note was updated, but its poster could not be downloaded.");
+      }
     }
   }
 
@@ -100,9 +108,9 @@ export async function updateExistingMovieNote(
     }
     const existingTags = Array.isArray(fm.tags) ? fm.tags as string[] : typeof fm.tags === "string" ? [fm.tags] : [];
     fm.tags = [...new Set([...existingTags, ...tags, "Biblioteka"])];
-    if (localPosterPath && fm.poster !== localPosterPath) {
-      previousPosterPath = typeof fm.poster === "string" ? fm.poster : "";
-      fm.poster = localPosterPath;
+    if (posterReference && fm.poster !== posterReference) {
+      previousPosterReference = typeof fm.poster === "string" ? fm.poster : "";
+      fm.poster = posterReference;
       posterWasAttached = true;
     }
     if (record.ratings.length) {
@@ -114,7 +122,7 @@ export async function updateExistingMovieNote(
   const current = await app.vault.read(file);
   let next = current;
   if (posterWasAttached) {
-    next = replacePosterEmbed(next, previousPosterPath, localPosterPath);
+    next = replacePosterEmbed(next, previousPosterReference, posterReference);
   }
 
   const start = "<!-- biblioteka:ratings:start -->";
@@ -132,6 +140,7 @@ export async function updateExistingMovieNote(
     const withoutManaged = body
       .replace(/^# .*$/m, "")
       .replace(/!\[\[[^\]]+\]\]/g, "")
+      .replace(/!\[Poster\]\([^\n]+\)/g, "")
       .replace(/<!-- biblioteka:ratings:start -->[\s\S]*?<!-- biblioteka:ratings:end -->/g, "")
       .trim();
     if (!withoutManaged) {
@@ -146,22 +155,26 @@ export async function updateExistingMovieNote(
   if (next !== current) await app.vault.modify(file, next);
 }
 
+function posterEmbed(reference: string): string {
+  return /^https?:\/\//i.test(reference)
+    ? `![Poster](${reference})`
+    : `![[${reference}]]`;
+}
 
-function replacePosterEmbed(content: string, previousPosterPath: string, posterPath: string): string {
-  const nextEmbed = `![[${posterPath}]]`;
-  if (previousPosterPath) {
-    const previousEmbed = `![[${previousPosterPath}]]`;
+function replacePosterEmbed(content: string, previousReference: string, nextReference: string): string {
+  const nextEmbed = posterEmbed(nextReference);
+  if (previousReference) {
+    const previousEmbed = posterEmbed(previousReference);
     const previousIndex = content.indexOf(previousEmbed);
     if (previousIndex >= 0) {
       return `${content.slice(0, previousIndex)}${nextEmbed}${content.slice(previousIndex + previousEmbed.length)}`;
     }
   }
   if (content.includes(nextEmbed)) return content;
-  return insertPosterEmbed(content, posterPath);
+  return insertPosterEmbed(content, nextEmbed);
 }
 
-function insertPosterEmbed(content: string, posterPath: string): string {
-  const embed = `![[${posterPath}]]`;
+function insertPosterEmbed(content: string, embed: string): string {
   const heading = content.match(/^# .+$/m);
   if (heading && heading.index !== undefined) {
     const insertAt = heading.index + heading[0].length;
@@ -173,6 +186,16 @@ function insertPosterEmbed(content: string, posterPath: string): string {
     return `${content.slice(0, insertAt)}\n${embed}\n${content.slice(insertAt)}`;
   }
   return `${embed}\n\n${content}`;
+}
+
+function resolvePosterFolder(moviesFolder: string, posterFolder: string): string {
+  const relative = normalizeVaultPath(posterFolder) || "_posters";
+  return normalizeVaultPath(`${moviesFolder}/${relative}`);
+}
+
+function normalizeVaultPath(path: string): string {
+  return path.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "")
+    .split("/").filter((part) => part && part !== "." && part !== "..").join("/");
 }
 
 function getPosterIdentity(
