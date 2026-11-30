@@ -37,6 +37,29 @@ export class BibliotekaSettingTab extends PluginSettingTab {
       });
 
     new Setting(generalSection)
+      .setName("Remote poster URLs")
+      .setDesc("When enabled, embed poster images from their source without downloading them. When disabled, save posters locally.")
+      .addToggle((toggle) => toggle
+        .setValue(this.plugin.settings.posterStorageMode === "remote")
+        .onChange(async (value) => {
+          this.plugin.settings.posterStorageMode = value ? "remote" : "local";
+          await this.plugin.saveSettings();
+        }));
+
+    new Setting(generalSection)
+      .setName("Posters folder")
+      .setDesc("Folder for locally saved posters, relative to the Movies folder. Default: _posters.")
+      .addText((text) => {
+        text.setPlaceholder("_posters")
+          .setValue(this.plugin.settings.posterFolder || "_posters")
+          .onChange(async (value) => {
+            this.plugin.settings.posterFolder = value.trim().replace(/^\\/+|\\/+$/g, "") || "_posters";
+            await this.plugin.saveSettings();
+          });
+        new FolderSuggest(this.app, text.inputEl);
+      });
+
+    new Setting(generalSection)
       .setName("NSFW filter")
       .setDesc("Hide explicitly pornographic and adult content. Ordinary 18+ movies remain visible.")
       .addToggle((toggle) => toggle
