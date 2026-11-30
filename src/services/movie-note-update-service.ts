@@ -1,6 +1,8 @@
-import { App, TFile } from "obsidian";
+import { App, Notice, TFile } from "obsidian";
 import { MovieField, MovieRecord, MovieProviderId, mergeMovieRatings } from "../models/movie";
 import { renderRatingsTable } from "./ratings-renderer";
+import { saveRemoteImage } from "./note-file-service";
+import { shouldAttachPoster } from "./poster-utils";
 
 type MovieFieldSetting = { enabled: boolean; property: string };
 type MovieFields = Record<string, string>;
@@ -31,6 +33,8 @@ export async function updateExistingMovieNote(
   record: MovieRecord,
   fields: MovieFields,
   movieFields: Record<MovieField, MovieFieldSetting>,
+  moviesFolder: string,
+  posterUrl: string,
 ): Promise<void> {
   const read = (key: string): string => fields[key] ?? "";
   const sourceIds = { ...record.sourceIds };
@@ -66,6 +70,21 @@ export async function updateExistingMovieNote(
     }
   }
 
+  let localPosterPath = "";
+  const existingPoster = app.metadataCache.getFileCache(file)?.frontmatter?.poster;
+  const incomingPoster = posterUrl || record.poster;
+  if (shouldAttachPoster(existingPoster, incomingPoster)) {
+    const folder = moviesFolder.trim().replace(/^\/+|\/+$/g, "") || "Media/Movies";
+    const identity = getPosterIdentity(sourceIds, file.basename);
+    try {
+      localPosterPath = await saveRemoteImage(app, incomingPoster, `${folder}/_posters`, identity);
+    } catch (error) {
+      console.warn("Biblioteka: poster download failed during note update", error);
+      new Notice("The note was updated, but its poster could not be downloaded.");
+    }
+  }
+
+  let posterWasAttached = false;
   let mergedRatings = mergeMovieRatings(app.metadataCache.getFileCache(file)?.frontmatter?.ratings, record.ratings);
 
   await app.fileManager.processFrontMatter(file, (fm) => {
@@ -81,6 +100,10 @@ export async function updateExistingMovieNote(
     }
     const existingTags = Array.isArray(fm.tags) ? fm.tags as string[] : typeof fm.tags === "string" ? [fm.tags] : [];
     fm.tags = [...new Set([...existingTags, ...tags, "Biblioteka"])];
+    if (localPosterPath && shouldAttachPoster(fm.poster, localPosterPath)) {
+      fm.poster = localPosterPath;
+      posterWasAttached = true;
+    }
     if (record.ratings.length) {
       mergedRatings = mergeMovieRatings(fm.ratings, record.ratings);
       fm.ratings = mergedRatings;
@@ -89,6 +112,10 @@ export async function updateExistingMovieNote(
 
   const current = await app.vault.read(file);
   let next = current;
+  if (posterWasAttached && !next.includes(`![[${localPosterPath}]]`)) {
+    next = insertPosterEmbed(next, localPosterPath);
+  }
+
   const start = "<!-- biblioteka:ratings:start -->";
   const end = "<!-- biblioteka:ratings:end -->";
   if (record.ratings.length) {
@@ -118,6 +145,29 @@ export async function updateExistingMovieNote(
   if (next !== current) await app.vault.modify(file, next);
 }
 
+
+function insertPosterEmbed(content: string, posterPath: string): string {
+  const embed = `![[${posterPath}]]`;
+  const heading = content.match(/^# .+$/m);
+  if (heading && heading.index !== undefined) {
+    const insertAt = heading.index + heading[0].length;
+    return `${content.slice(0, insertAt)}\n\n${embed}${content.slice(insertAt)}`;
+  }
+  const frontmatter = content.match(/^---\n[\s\S]*?\n---\n?/);
+  if (frontmatter) {
+    const insertAt = frontmatter[0].length;
+    return `${content.slice(0, insertAt)}\n${embed}\n${content.slice(insertAt)}`;
+  }
+  return `${embed}\n\n${content}`;
+}
+
+function getPosterIdentity(sourceIds: Partial<Record<MovieProviderId, string>>, fallback: string): string {
+  if (sourceIds.kinopoisk) return `kinopoisk-${sourceIds.kinopoisk}`;
+  if (sourceIds.omdb) return `imdb-${sourceIds.omdb}`;
+  if (sourceIds.tmdb) return `tmdb-${sourceIds.tmdb}`;
+  return `media-${fallback.replace(/[^\p{L}\p{N}-]+/gu, "-").slice(0, 60)}`;
+}
+
 function splitList(value: string): string[] {
   return [...new Set(value.split(",").map((item) => item.trim()).filter(Boolean))];
 }
@@ -125,4 +175,3 @@ function splitList(value: string): string[] {
 function getProviderDisplayName(providerId: MovieProviderId): string {
   return providerId === "kinopoisk" ? "Кинопоиск" : providerId === "omdb" ? "OMDb" : "TMDB";
 }
-
