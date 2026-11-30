@@ -2,9 +2,9 @@ import { App, Notice, TFile } from "obsidian";
 import { MovieField, MovieRecord, MovieProviderId } from "../models/movie";
 import { createMarkdownFile, saveRemoteImage } from "./note-file-service";
 import { renderMovieNote } from "./movie-note-renderer";
+import type { PosterStorageMode } from "../settings";
 
 type MovieFieldSetting = { enabled: boolean; property: string };
-
 type MovieFields = Record<string, string>;
 
 const MOVIE_FIELD_DEFAULTS: Record<MovieField, string> = {
@@ -30,6 +30,8 @@ export interface CreateMovieNoteOptions {
   moviesFolder: string;
   fileNameTemplate: string;
   movieFields: Record<MovieField, MovieFieldSetting>;
+  posterStorageMode: PosterStorageMode;
+  posterFolder: string;
 }
 
 export async function createMovieNote(
@@ -49,18 +51,23 @@ export async function createMovieNote(
   if (!tags.includes("Biblioteka")) tags.push("Biblioteka");
   const ratings = record.ratings;
 
-  const folder = options.moviesFolder.trim().replace(/^\/+|\/+$/g, "") || "Media/Movies";
-  let localPosterPath = "";
+  const folder = normalizeVaultPath(options.moviesFolder) || "Media/Movies";
+  let posterReference = "";
   if (posterUrl) {
-    try {
+    if (options.posterStorageMode === "remote") {
+      posterReference = posterUrl;
+    } else {
       const identity = sourceIds.kinopoisk
         ? `kinopoisk-${sourceIds.kinopoisk}`
         : sourceIds.omdb ? `imdb-${sourceIds.omdb}`
           : `tmdb-${sourceIds.tmdb ?? "unknown"}`;
-      localPosterPath = await saveRemoteImage(app, posterUrl, `${folder}/_posters`, identity);
-    } catch (error) {
-      console.warn("Biblioteka: poster download failed", error);
-      new Notice("The note will be created, but the poster could not be downloaded.");
+      const posterFolder = resolvePosterFolder(folder, options.posterFolder);
+      try {
+        posterReference = await saveRemoteImage(app, posterUrl, posterFolder, identity);
+      } catch (error) {
+        console.warn("Biblioteka: poster download failed", error);
+        new Notice("The note will be created, but the poster could not be downloaded.");
+      }
     }
   }
 
@@ -97,12 +104,12 @@ export async function createMovieNote(
   if (read("lastWatched")) properties.lastWatched = read("lastWatched");
   if (read("personalRating") !== "" && Number.isFinite(personalRating)) properties.personalRating = personalRating;
   if (read("personalReview")) properties.personalReview = read("personalReview");
-  if (localPosterPath) properties.poster = localPosterPath;
+  if (posterReference) properties.poster = posterReference;
 
   const { content, baseName } = renderMovieNote({
     properties,
     title,
-    posterPath: localPosterPath,
+    posterPath: posterReference,
     plot: read("plot"),
     ratings,
     fileNameTemplate: options.fileNameTemplate,
@@ -111,6 +118,16 @@ export async function createMovieNote(
   });
   const { file, path: notePath } = await createMarkdownFile(app, folder, baseName, content);
   return { file, notePath };
+}
+
+function resolvePosterFolder(moviesFolder: string, posterFolder: string): string {
+  const relative = normalizeVaultPath(posterFolder) || "_posters";
+  return normalizeVaultPath(`${moviesFolder}/${relative}`);
+}
+
+function normalizeVaultPath(path: string): string {
+  return path.trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "")
+    .split("/").filter((part) => part && part !== "." && part !== "..").join("/");
 }
 
 function isEmptyFieldValue(value: unknown): boolean {

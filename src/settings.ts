@@ -1,6 +1,7 @@
 import type { MovieField, MovieProviderId } from "./models/movie";
 
 export type MovieFieldSetting = { enabled: boolean; property: string };
+export type PosterStorageMode = "local" | "remote";
 
 export const MOVIE_FIELD_DEFAULTS: Record<MovieField, MovieFieldSetting> = {
   title: { enabled: true, property: "title" },
@@ -45,6 +46,8 @@ export interface BibliotekaSettings {
   defaultMediaFolder: string;
   moviesFolder: string;
   movieFileNameTemplate: string;
+  posterStorageMode: PosterStorageMode;
+  posterFolder: string;
   kinopoiskApiKey: string;
   omdbApiKey: string;
   tmdbApiKey: string;
@@ -112,6 +115,8 @@ export const DEFAULT_SETTINGS: BibliotekaSettings = {
   defaultMediaFolder: "Media",
   moviesFolder: "Media/Movies",
   movieFileNameTemplate: "{{title}} {{year}}",
+  posterStorageMode: "local",
+  posterFolder: "_posters",
   kinopoiskApiKey: "",
   omdbApiKey: "",
   tmdbApiKey: "",

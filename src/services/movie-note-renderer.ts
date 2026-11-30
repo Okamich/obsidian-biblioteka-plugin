@@ -16,9 +16,14 @@ interface RenderMovieNoteOptions {
 export function renderMovieNote(options: RenderMovieNoteOptions): { content: string; baseName: string } {
   const { properties, title, posterPath, plot, ratings, fileNameTemplate, year, identity } = options;
   const frontmatter = stringifyYaml(properties).trimEnd();
+  const posterEmbed = posterPath
+    ? /^https?:\/\//i.test(posterPath)
+      ? `![Poster](${posterPath})`
+      : `![[${posterPath}]]`
+    : "";
   const body = [
     `# ${title}`,
-    posterPath ? `![[${posterPath}]]` : "",
+    posterEmbed,
     plot,
     ratings.length ? ["", "<!-- biblioteka:ratings:start -->", "## Ratings", "", renderRatingsTable(ratings), "<!-- biblioteka:ratings:end -->"].join("\n") : "",
   ].filter(Boolean).join("\n\n");
