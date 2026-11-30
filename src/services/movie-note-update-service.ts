@@ -82,6 +82,7 @@ export async function updateExistingMovieNote(
     }
   }
 
+  let posterWasAttached = false;
   let mergedRatings = mergeMovieRatings(app.metadataCache.getFileCache(file)?.frontmatter?.ratings, record.ratings);
 
   await app.fileManager.processFrontMatter(file, (fm) => {
@@ -97,7 +98,10 @@ export async function updateExistingMovieNote(
     }
     const existingTags = Array.isArray(fm.tags) ? fm.tags as string[] : typeof fm.tags === "string" ? [fm.tags] : [];
     fm.tags = [...new Set([...existingTags, ...tags, "Biblioteka"])];
-    if (localPosterPath && !fm.poster) fm.poster = localPosterPath;
+    if (localPosterPath && !fm.poster) {
+      fm.poster = localPosterPath;
+      posterWasAttached = true;
+    }
     if (record.ratings.length) {
       mergedRatings = mergeMovieRatings(fm.ratings, record.ratings);
       fm.ratings = mergedRatings;
@@ -106,7 +110,7 @@ export async function updateExistingMovieNote(
 
   const current = await app.vault.read(file);
   let next = current;
-  if (localPosterPath && !containsImageEmbed(next)) {
+  if (posterWasAttached && !next.includes(`![[${localPosterPath}]]`)) {
     next = insertPosterEmbed(next, localPosterPath);
   }
 
@@ -139,9 +143,6 @@ export async function updateExistingMovieNote(
   if (next !== current) await app.vault.modify(file, next);
 }
 
-function containsImageEmbed(content: string): boolean {
-  return /!\[\[[^\]]+\]\]|!\[[^\]]*\]\([^)]+\)/.test(content);
-}
 
 function insertPosterEmbed(content: string, posterPath: string): string {
   const embed = `![[${posterPath}]]`;
