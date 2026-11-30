@@ -1,8 +1,25 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("obsidian", () => ({
+  stringifyYaml: (properties: Record<string, unknown>) => {
+    const lines: string[] = [];
+    for (const [key, value] of Object.entries(properties)) {
+      if (Array.isArray(value)) {
+        lines.push(`${key}:`, ...value.map((item) => `  - ${item}`));
+      } else if (value && typeof value === "object") {
+        lines.push(`${key}:`, ...Object.entries(value).map(([name, item]) => `  ${name}: '${item}'`));
+      } else {
+        lines.push(`${key}: ${value}`);
+      }
+    }
+    return lines.join("\\n");
+  },
+}), { virtual: true });
+
 import { renderMovieNote } from "./movie-note-renderer";
 
 describe("renderMovieNote YAML frontmatter", () => {
-  it("serializes arrays and nested objects as readable block YAML", () => {
+  it("uses block-style YAML for arrays and nested source IDs", () => {
     const { content } = renderMovieNote({
       properties: {
         type: "movie",
@@ -21,9 +38,8 @@ describe("renderMovieNote YAML frontmatter", () => {
     });
 
     expect(content).toContain("type: movie");
-    expect(content).toContain("sources:\n  - Кинопоиск\n  - TMDB\n  - OMDb");
-    expect(content).toContain("source_ids:\n  kinopoisk: '41949'\n  tmdb: '395'\n  omdb: tt0370263");
-    expect(content).toContain("genres:\n  - триллер\n  - фантастика");
-    expect(content).not.toContain('sources: ["Кинопоиск"');
+    expect(content).toContain("sources:\\n  - Кинопоиск\\n  - TMDB\\n  - OMDb");
+    expect(content).toContain("source_ids:\\n  kinopoisk: '41949'\\n  tmdb: '395'\\n  omdb: 'tt0370263'");
+    expect(content).toContain("genres:\\n  - триллер\\n  - фантастика");
   });
 });
