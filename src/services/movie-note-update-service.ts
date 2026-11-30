@@ -82,7 +82,7 @@ export async function updateExistingMovieNote(
     } else {
       const folder = normalizeVaultPath(moviesFolder) || "Media/Movies";
       const posterDestination = resolvePosterFolder(folder, posterFolder);
-      const identity = getPosterIdentity(sourceIds, file.basename, incomingPoster);
+      const identity = getPosterIdentity(record, incomingPoster, file.basename);
       try {
         posterReference = await saveRemoteImage(app, incomingPoster, posterDestination, identity);
       } catch (error) {
@@ -198,20 +198,12 @@ function normalizeVaultPath(path: string): string {
     .split("/").filter((part) => part && part !== "." && part !== "..").join("/");
 }
 
-function getPosterIdentity(
-  sourceIds: Partial<Record<MovieProviderId, string>>,
-  fallback: string,
-  posterUrl: string,
-): string {
-  const base = sourceIds.kinopoisk ? `kinopoisk-${sourceIds.kinopoisk}`
-    : sourceIds.omdb ? `imdb-${sourceIds.omdb}`
-      : sourceIds.tmdb ? `tmdb-${sourceIds.tmdb}`
-        : `media-${fallback.replace(/[^a-zA-Z0-9-]+/g, "-").slice(0, 60)}`;
-  let hash = 2166136261;
-  for (let index = 0; index < posterUrl.length; index++) {
-    hash = Math.imul(hash ^ posterUrl.charCodeAt(index), 16777619);
-  }
-  return `${base}-${(hash >>> 0).toString(36)}`;
+function getPosterIdentity(record: MovieRecord, posterUrl: string, fallback: string): string {
+  const candidate = record.posterCandidates.find((item) => item.url === posterUrl);
+  const provider = candidate?.source ?? record.fieldSources.poster
+    ?? (record.sourceIds.kinopoisk ? "kinopoisk" : record.sourceIds.omdb ? "omdb" : "tmdb");
+  const id = record.sourceIds[provider];
+  return `${provider}-${id ?? fallback.replace(/[^a-zA-Z0-9-]+/g, "-").slice(0, 60)}`;
 }
 
 function splitList(value: string): string[] {
