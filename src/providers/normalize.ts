@@ -56,7 +56,7 @@ export function normalizeKinopoisk(
   enabledFields?: MovieField[],
 ): MovieRecord {
   const kpType = (details.type ?? "").toUpperCase();
-  const record = createEmptyMovieRecord(kpType === "TV_SHOW" ? "ТВ-шоу" : kpType.includes("TV") || kpType.includes("SERIES") ? "Сериал" : "Фильм");
+  const record = createEmptyMovieRecord(kpType === "TV_SHOW" ? "tv_show" : kpType.includes("TV") || kpType.includes("SERIES") ? "series" : "movie");
   if (fieldEnabled(enabledFields, "title")) record.title = clean(details.nameRu) || clean(details.nameEn) || clean(details.nameOriginal);
   if (fieldEnabled(enabledFields, "originalTitle")) record.originalTitle = clean(details.nameOriginal);
   if (fieldEnabled(enabledFields, "year")) record.year = details.year ?? null;
@@ -79,7 +79,7 @@ export function normalizeKinopoisk(
 }
 
 export function normalizeOMDb(details: OMDbDetails, enabledFields?: MovieField[]): MovieRecord {
-  const record = createEmptyMovieRecord(details.Type === "series" ? "Сериал" : "Фильм");
+  const record = createEmptyMovieRecord(details.Type === "series" ? "series" : "movie");
   if (fieldEnabled(enabledFields, "title")) record.title = clean(details.Title);
   // OMDb Title is not guaranteed to be the original title; do not populate originalTitle from it.
   if (fieldEnabled(enabledFields, "year")) record.year = Number(details.Year.match(/\d{4}/)?.[0] ?? 0) || null;
@@ -107,7 +107,7 @@ export function normalizeOMDb(details: OMDbDetails, enabledFields?: MovieField[]
 }
 
 export function normalizeTMDB(details: TMDBMovieDetails, provider: TMDBProvider, enabledFields?: MovieField[]): MovieRecord {
-  const record = createEmptyMovieRecord("Фильм");
+  const record = createEmptyMovieRecord("movie");
   if (fieldEnabled(enabledFields, "title")) record.title = clean(details.title);
   if (fieldEnabled(enabledFields, "originalTitle")) record.originalTitle = clean(details.original_title);
   if (fieldEnabled(enabledFields, "year")) record.year = Number(details.release_date?.slice(0, 4) ?? 0) || null;
