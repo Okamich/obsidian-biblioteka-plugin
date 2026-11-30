@@ -110,7 +110,7 @@ export async function resolveMovieRecord(
   onProviderError?: (provider: MovieProviderId, error: unknown) => void,
   enabledFields?: MovieField[],
 ): Promise<MovieRecord> {
-  const record = createEmptyMovieRecord(selection.mediaType === "series" ? "Сериал" : "Фильм");
+  const record = createEmptyMovieRecord(selection.mediaType === "series" ? "series" : "movie");
   let identityRecord: MovieRecord | undefined;
 
   // Resolve the selected search hit once to obtain stable cross-provider IDs.
