@@ -34,30 +34,6 @@ export function renderMovieSettings(containerEl: HTMLElement, app: App, plugin: 
       new FolderSuggest(app, text.inputEl);
     });
 
-  section.createEl("h4", { text: "Posters", cls: "biblioteka-settings-subheading" });
-  new Setting(section)
-    .setName("Poster storage")
-    .setDesc("Local downloads the selected image into your vault. Remote embeds the provider URL without downloading it.")
-    .addDropdown((dropdown) => dropdown
-      .addOption("local", "Local")
-      .addOption("remote", "Remote")
-      .setValue(plugin.settings.posterStorageMode === "remote" ? "remote" : "local")
-      .onChange(async (value) => {
-        plugin.settings.posterStorageMode = value === "remote" ? "remote" : "local";
-        await plugin.saveSettings();
-      }));
-
-  new Setting(section)
-    .setName("Posters folder")
-    .setDesc("Folder for downloaded posters, relative to the Movies folder. Default: _posters. Existing files are never deleted when this setting changes.")
-    .addText((text) => text
-      .setPlaceholder("_posters")
-      .setValue(plugin.settings.posterFolder || "_posters")
-      .onChange(async (value) => {
-        plugin.settings.posterFolder = value.trim().replace(/^\/+|\/+$/g, "") || "_posters";
-        await plugin.saveSettings();
-      }));
-
   section.createEl("h4", { text: "File name", cls: "biblioteka-settings-subheading" });
   new Setting(section)
     .setName("File name format")

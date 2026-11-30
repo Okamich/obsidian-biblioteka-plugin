@@ -57,10 +57,7 @@ export async function createMovieNote(
     if (options.posterStorageMode === "remote") {
       posterReference = posterUrl;
     } else {
-      const identity = sourceIds.kinopoisk
-        ? `kinopoisk-${sourceIds.kinopoisk}`
-        : sourceIds.omdb ? `imdb-${sourceIds.omdb}`
-          : `tmdb-${sourceIds.tmdb ?? "unknown"}`;
+      const identity = getPosterIdentity(record, posterUrl);
       const posterFolder = resolvePosterFolder(folder, options.posterFolder);
       try {
         posterReference = await saveRemoteImage(app, posterUrl, posterFolder, identity);
@@ -120,9 +117,17 @@ export async function createMovieNote(
   return { file, notePath };
 }
 
+function getPosterIdentity(record: MovieRecord, posterUrl: string): string {
+  const candidate = record.posterCandidates.find((item) => item.url === posterUrl);
+  const provider = candidate?.source ?? record.fieldSources.poster
+    ?? (record.sourceIds.kinopoisk ? "kinopoisk" : record.sourceIds.omdb ? "omdb" : "tmdb");
+  const id = record.sourceIds[provider];
+  return `${provider}-${id ?? "unknown"}`;
+}
+
 function resolvePosterFolder(moviesFolder: string, posterFolder: string): string {
-  const relative = normalizeVaultPath(posterFolder) || "_posters";
-  return normalizeVaultPath(`${moviesFolder}/${relative}`);
+  const configured = normalizeVaultPath(posterFolder) || "_posters";
+  return configured.includes("/") ? configured : normalizeVaultPath(`${moviesFolder}/${configured}`);
 }
 
 function normalizeVaultPath(path: string): string {
