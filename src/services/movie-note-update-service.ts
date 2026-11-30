@@ -175,11 +175,20 @@ function insertPosterEmbed(content: string, posterPath: string): string {
   return `${embed}\n\n${content}`;
 }
 
-function getPosterIdentity(sourceIds: Partial<Record<MovieProviderId, string>>, fallback: string): string {
-  if (sourceIds.kinopoisk) return `kinopoisk-${sourceIds.kinopoisk}`;
-  if (sourceIds.omdb) return `imdb-${sourceIds.omdb}`;
-  if (sourceIds.tmdb) return `tmdb-${sourceIds.tmdb}`;
-  return `media-${fallback.replace(/[^\p{L}\p{N}-]+/gu, "-").slice(0, 60)}`;
+function getPosterIdentity(
+  sourceIds: Partial<Record<MovieProviderId, string>>,
+  fallback: string,
+  posterUrl: string,
+): string {
+  const base = sourceIds.kinopoisk ? `kinopoisk-${sourceIds.kinopoisk}`
+    : sourceIds.omdb ? `imdb-${sourceIds.omdb}`
+      : sourceIds.tmdb ? `tmdb-${sourceIds.tmdb}`
+        : `media-${fallback.replace(/[^\\p{L}\\p{N}-]+/gu, "-").slice(0, 60)}`;
+  let hash = 2166136261;
+  for (let index = 0; index < posterUrl.length; index++) {
+    hash = Math.imul(hash ^ posterUrl.charCodeAt(index), 16777619);
+  }
+  return `${base}-${(hash >>> 0).toString(36)}`;
 }
 
 function splitList(value: string): string[] {
