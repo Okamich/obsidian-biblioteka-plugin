@@ -1,5 +1,5 @@
 import { App, Notice, TFile } from "obsidian";
-import { MovieField, MovieRecord, MovieProviderId, mergeMovieRatings } from "../models/movie";
+import { MovieField, MovieRecord, MovieProviderId, mergeMovieRatings, normalizeMediaType } from "../models/movie";
 import { renderRatingsTable } from "./ratings-renderer";
 import { saveRemoteImage } from "./note-file-service";
 import { shouldApplyPoster } from "./poster-utils";
@@ -41,7 +41,7 @@ export async function updateExistingMovieNote(
   const tags = splitList(read("tags"));
   if (!tags.includes("Biblioteka")) tags.push("Biblioteka");
   const candidate: Record<string, unknown> = {
-    type: record.type,
+    type: normalizeMediaType(record.type),
     watched: read("watched"),
     lastWatched: read("lastWatched"),
     personalRating: read("personalRating") === "" ? undefined : Number(read("personalRating")),
