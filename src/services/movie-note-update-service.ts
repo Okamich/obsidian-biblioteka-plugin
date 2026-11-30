@@ -183,7 +183,7 @@ function getPosterIdentity(
   const base = sourceIds.kinopoisk ? `kinopoisk-${sourceIds.kinopoisk}`
     : sourceIds.omdb ? `imdb-${sourceIds.omdb}`
       : sourceIds.tmdb ? `tmdb-${sourceIds.tmdb}`
-        : `media-${fallback.replace(/[^\\p{L}\\p{N}-]+/gu, "-").slice(0, 60)}`;
+        : `media-${fallback.replace(/[^a-zA-Z0-9-]+/g, "-").slice(0, 60)}`;
   let hash = 2166136261;
   for (let index = 0; index < posterUrl.length; index++) {
     hash = Math.imul(hash ^ posterUrl.charCodeAt(index), 16777619);
