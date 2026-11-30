@@ -48,12 +48,12 @@ export class BibliotekaSettingTab extends PluginSettingTab {
 
     new Setting(generalSection)
       .setName("Posters folder")
-      .setDesc("Vault folder for locally saved posters. A simple name such as _posters is relative to the Movies folder; a full path is used as-is.")
+      .setDesc("Vault folder for locally saved posters. Default: Media/_posters. A simple name such as _posters is relative to the Movies folder; a full path is used as-is.")
       .addText((text) => {
-        text.setPlaceholder("_posters")
-          .setValue(this.plugin.settings.posterFolder || "_posters")
+        text.setPlaceholder("Media/_posters")
+          .setValue(this.plugin.settings.posterFolder || "Media/_posters")
           .onChange(async (value) => {
-            this.plugin.settings.posterFolder = value.trim().replace(/^\/+|\/+$/g, "") || "_posters";
+            this.plugin.settings.posterFolder = value.trim().replace(/^\/+|\/+$/g, "") || "Media/_posters";
             await this.plugin.saveSettings();
           });
         new FolderSuggest(this.app, text.inputEl);

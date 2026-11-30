@@ -39,6 +39,10 @@ export default class BibliotekaPlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const saved = await this.loadData();
     this.settings = Object.assign({}, DEFAULT_SETTINGS, saved);
+    // Migrate the previous default (relative to Movies) to the shared media-library folder.
+    if (!saved?.posterFolder || saved.posterFolder === "_posters") {
+      this.settings.posterFolder = DEFAULT_SETTINGS.posterFolder;
+    }
     this.settings.enabledProviders = {
       ...DEFAULT_SETTINGS.enabledProviders,
       ...(saved?.enabledProviders ?? {}),
