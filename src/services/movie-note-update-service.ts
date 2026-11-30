@@ -2,7 +2,7 @@ import { App, Notice, TFile } from "obsidian";
 import { MovieField, MovieRecord, MovieProviderId, mergeMovieRatings } from "../models/movie";
 import { renderRatingsTable } from "./ratings-renderer";
 import { saveRemoteImage } from "./note-file-service";
-import { shouldAttachPoster } from "./poster-utils";
+import { shouldApplyPoster } from "./poster-utils";
 
 type MovieFieldSetting = { enabled: boolean; property: string };
 type MovieFields = Record<string, string>;
@@ -71,11 +71,11 @@ export async function updateExistingMovieNote(
   }
 
   let localPosterPath = "";
-  const existingPoster = app.metadataCache.getFileCache(file)?.frontmatter?.poster;
-  const incomingPoster = posterUrl || record.poster;
-  if (shouldAttachPoster(existingPoster, incomingPoster)) {
+  let previousPosterPath = "";
+  const incomingPoster = posterUrl.trim() || record.poster;
+  if (shouldApplyPoster(incomingPoster)) {
     const folder = moviesFolder.trim().replace(/^\/+|\/+$/g, "") || "Media/Movies";
-    const identity = getPosterIdentity(sourceIds, file.basename);
+    const identity = getPosterIdentity(sourceIds, file.basename, incomingPoster);
     try {
       localPosterPath = await saveRemoteImage(app, incomingPoster, `${folder}/_posters`, identity);
     } catch (error) {
@@ -100,7 +100,8 @@ export async function updateExistingMovieNote(
     }
     const existingTags = Array.isArray(fm.tags) ? fm.tags as string[] : typeof fm.tags === "string" ? [fm.tags] : [];
     fm.tags = [...new Set([...existingTags, ...tags, "Biblioteka"])];
-    if (localPosterPath && shouldAttachPoster(fm.poster, localPosterPath)) {
+    if (localPosterPath && fm.poster !== localPosterPath) {
+      previousPosterPath = typeof fm.poster === "string" ? fm.poster : "";
       fm.poster = localPosterPath;
       posterWasAttached = true;
     }
@@ -112,8 +113,8 @@ export async function updateExistingMovieNote(
 
   const current = await app.vault.read(file);
   let next = current;
-  if (posterWasAttached && !next.includes(`![[${localPosterPath}]]`)) {
-    next = insertPosterEmbed(next, localPosterPath);
+  if (posterWasAttached) {
+    next = replacePosterEmbed(next, previousPosterPath, localPosterPath);
   }
 
   const start = "<!-- biblioteka:ratings:start -->";
@@ -146,6 +147,19 @@ export async function updateExistingMovieNote(
 }
 
 
+function replacePosterEmbed(content: string, previousPosterPath: string, posterPath: string): string {
+  const nextEmbed = `![[${posterPath}]]`;
+  if (previousPosterPath) {
+    const previousEmbed = `![[${previousPosterPath}]]`;
+    const previousIndex = content.indexOf(previousEmbed);
+    if (previousIndex >= 0) {
+      return `${content.slice(0, previousIndex)}${nextEmbed}${content.slice(previousIndex + previousEmbed.length)}`;
+    }
+  }
+  if (content.includes(nextEmbed)) return content;
+  return insertPosterEmbed(content, posterPath);
+}
+
 function insertPosterEmbed(content: string, posterPath: string): string {
   const embed = `![[${posterPath}]]`;
   const heading = content.match(/^# .+$/m);
@@ -161,11 +175,20 @@ function insertPosterEmbed(content: string, posterPath: string): string {
   return `${embed}\n\n${content}`;
 }
 
-function getPosterIdentity(sourceIds: Partial<Record<MovieProviderId, string>>, fallback: string): string {
-  if (sourceIds.kinopoisk) return `kinopoisk-${sourceIds.kinopoisk}`;
-  if (sourceIds.omdb) return `imdb-${sourceIds.omdb}`;
-  if (sourceIds.tmdb) return `tmdb-${sourceIds.tmdb}`;
-  return `media-${fallback.replace(/[^\p{L}\p{N}-]+/gu, "-").slice(0, 60)}`;
+function getPosterIdentity(
+  sourceIds: Partial<Record<MovieProviderId, string>>,
+  fallback: string,
+  posterUrl: string,
+): string {
+  const base = sourceIds.kinopoisk ? `kinopoisk-${sourceIds.kinopoisk}`
+    : sourceIds.omdb ? `imdb-${sourceIds.omdb}`
+      : sourceIds.tmdb ? `tmdb-${sourceIds.tmdb}`
+        : `media-${fallback.replace(/[^a-zA-Z0-9-]+/g, "-").slice(0, 60)}`;
+  let hash = 2166136261;
+  for (let index = 0; index < posterUrl.length; index++) {
+    hash = Math.imul(hash ^ posterUrl.charCodeAt(index), 16777619);
+  }
+  return `${base}-${(hash >>> 0).toString(36)}`;
 }
 
 function splitList(value: string): string[] {
