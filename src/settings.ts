@@ -35,6 +35,12 @@ export const MOVIE_FIELD_ORDER: MovieField[] = [
   "director", "writer", "duration", "studio", "actors",
 ];
 
+const RESERVED_MOVIE_PROPERTIES = new Set([
+  "type", "sources", "source_ids", "ratings", "poster", "tags",
+  "watched", "lastwatched", "personalrating", "personalreview",
+  "kinopoisk_id", "imdb_id",
+]);
+
 export interface BibliotekaSettings {
   defaultMediaFolder: string;
   moviesFolder: string;
@@ -46,6 +52,58 @@ export interface BibliotekaSettings {
   enabledProviders: Record<MovieProviderId, boolean>;
   providerOrder: MovieProviderId[];
   movieFields: Record<MovieField, MovieFieldSetting>;
+}
+
+/** Return a validation message when a field property conflicts with plugin-managed or another field property. */
+export function getMovieFieldPropertyError(
+  field: MovieField,
+  property: string,
+  movieFields: Record<MovieField, MovieFieldSetting>,
+): string | undefined {
+  const normalized = property.trim().toLocaleLowerCase();
+  if (!normalized) return "Property name cannot be empty.";
+  if (RESERVED_MOVIE_PROPERTIES.has(normalized)) {
+    return `"${property}" is reserved for Biblioteka data.`;
+  }
+  const duplicate = MOVIE_FIELD_ORDER.find((other) =>
+    other !== field && movieFields[other]?.property.trim().toLocaleLowerCase() === normalized,
+  );
+  if (duplicate) return `"${property}" is already used by ${MOVIE_FIELD_LABELS[duplicate]}.`;
+  return undefined;
+}
+
+/** Repair invalid or conflicting saved property names while preserving valid custom names. */
+export function normalizeMovieFieldSettings(
+  savedFields?: Partial<Record<MovieField, Partial<MovieFieldSetting>>>,
+): Record<MovieField, MovieFieldSetting> {
+  const normalized = {} as Record<MovieField, MovieFieldSetting>;
+  const used = new Set<string>([
+    ...RESERVED_MOVIE_PROPERTIES,
+    ...MOVIE_FIELD_ORDER.map((field) => MOVIE_FIELD_DEFAULTS[field].property.toLocaleLowerCase()),
+  ]);
+
+  for (const field of MOVIE_FIELD_ORDER) {
+    const saved = savedFields?.[field] ?? {};
+    const candidate = typeof saved.property === "string" && saved.property.trim()
+      ? saved.property.trim()
+      : MOVIE_FIELD_DEFAULTS[field].property;
+    const key = candidate.toLocaleLowerCase();
+    const isOwnDefault = key === MOVIE_FIELD_DEFAULTS[field].property.toLocaleLowerCase();
+    const conflictsWithDefault = MOVIE_FIELD_ORDER.some((other) =>
+      other !== field && MOVIE_FIELD_DEFAULTS[other].property.toLocaleLowerCase() === key,
+    );
+    const invalid = RESERVED_MOVIE_PROPERTIES.has(key)
+      || (used.has(key) && !isOwnDefault)
+      || conflictsWithDefault;
+
+    const property = invalid ? MOVIE_FIELD_DEFAULTS[field].property : candidate;
+    normalized[field] = {
+      enabled: field === "title" ? true : typeof saved.enabled === "boolean" ? saved.enabled : MOVIE_FIELD_DEFAULTS[field].enabled,
+      property,
+    };
+    used.add(property.toLocaleLowerCase());
+  }
+  return normalized;
 }
 
 export const DEFAULT_SETTINGS: BibliotekaSettings = {
@@ -60,4 +118,3 @@ export const DEFAULT_SETTINGS: BibliotekaSettings = {
   providerOrder: ["kinopoisk", "omdb", "tmdb"],
   movieFields: MOVIE_FIELD_DEFAULTS,
 };
-
