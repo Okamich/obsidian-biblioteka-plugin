@@ -1,10 +1,10 @@
 import { Notice, Plugin } from "obsidian";
-import { MovieField, MovieProviderId } from "./models/movie";
+import { MovieProviderId } from "./models/movie";
 import { refreshRatings } from "./services/rating-service";
 import { registerPosterCleanup } from "./services/poster-cleanup-service";
 import { MediaSearchModal } from "./ui/media-search-modal";
 import { getEnabledProviderIds } from "./services/media-search-service";
-import { DEFAULT_SETTINGS, BibliotekaSettings, MOVIE_FIELD_DEFAULTS, MOVIE_FIELD_ORDER, MovieFieldSetting } from "./settings";
+import { DEFAULT_SETTINGS, BibliotekaSettings, normalizeMovieFieldSettings } from "./settings";
 import { BibliotekaSettingTab } from "./ui/settings-tab";
 
 export default class BibliotekaPlugin extends Plugin {
@@ -43,18 +43,7 @@ export default class BibliotekaPlugin extends Plugin {
       ...DEFAULT_SETTINGS.enabledProviders,
       ...(saved?.enabledProviders ?? {}),
     };
-    this.settings.movieFields = Object.fromEntries(
-      MOVIE_FIELD_ORDER.map((field) => {
-        const savedField = saved?.movieFields?.[field] ?? {};
-        return [field, {
-          ...MOVIE_FIELD_DEFAULTS[field],
-          ...savedField,
-          property: typeof savedField.property === "string" && savedField.property.trim()
-            ? savedField.property.trim()
-            : MOVIE_FIELD_DEFAULTS[field].property,
-        }];
-      }),
-    ) as Record<MovieField, MovieFieldSetting>;
+    this.settings.movieFields = normalizeMovieFieldSettings(saved?.movieFields);
     const savedOrder = Array.isArray(saved?.providerOrder) ? saved.providerOrder : [];
     this.settings.providerOrder = [
       ...savedOrder.filter((id: string) => id === "kinopoisk" || id === "omdb" || id === "tmdb"),
