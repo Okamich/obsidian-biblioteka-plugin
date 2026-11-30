@@ -119,15 +119,29 @@ export function normalizeTMDB(details: TMDBMovieDetails, provider: TMDBProvider,
   if (fieldEnabled(enabledFields, "director")) record.director = unique((details.credits?.crew ?? []).filter((item) => item.job === "Director").map((item) => item.name));
   if (fieldEnabled(enabledFields, "writer")) record.writer = unique((details.credits?.crew ?? []).filter((item) => /writer|screenplay|story/i.test(item.job)).map((item) => item.name));
   if (fieldEnabled(enabledFields, "actors")) record.actors = unique((details.credits?.cast ?? []).sort((a, b) => a.order - b.order).slice(0, 10).map((item) => item.name));
-  record.poster = provider.posterUrl(details.poster_path);
-  if (record.poster) record.posterCandidates.push({ source: "tmdb", url: record.poster });
+  const tmdbPosters = [...(details.images?.posters ?? [])]
+    .sort((a, b) => b.width * b.height - a.width * a.height)
+    .slice(0, 20);
+  const primaryPoster = provider.posterUrl(details.poster_path);
+  if (primaryPoster) {
+    const primaryMetadata = tmdbPosters.find((poster) => provider.posterUrl(poster.file_path) === primaryPoster);
+    record.posterCandidates.push({
+      source: "tmdb",
+      url: primaryPoster,
+      ...(primaryMetadata ? {
+        width: primaryMetadata.width,
+        height: primaryMetadata.height,
+        language: primaryMetadata.iso_639_1,
+      } : {}),
+    });
+  }
   if ((details.vote_count ?? 0) > 0) record.ratings.push(...rating("TMDB", details.vote_average, details.vote_count,
     `https://www.themoviedb.org/movie/${details.id}`));
   if (details.external_ids?.imdb_id) record.externalIds.imdb = details.external_ids.imdb_id;
   record.sourceIds.tmdb = String(details.id);
-  for (const poster of [...(details.images?.posters ?? [])].sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 20)) {
+  for (const poster of tmdbPosters) {
     const url = provider.posterUrl(poster.file_path);
-    if (url) record.posterCandidates.push({
+    if (url && url !== primaryPoster) record.posterCandidates.push({
       source: "tmdb", url, width: poster.width, height: poster.height, language: poster.iso_639_1,
     });
   }

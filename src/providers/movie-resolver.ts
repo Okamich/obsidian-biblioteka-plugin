@@ -3,6 +3,7 @@ import { KinopoiskProvider } from "./kinopoisk";
 import { OMDbProvider } from "./omdb";
 import { TMDBProvider, TMDBSearchItem } from "./tmdb";
 import { fetchKinopoiskRecord, fetchOMDbRecord, fetchTMDBRecord } from "./normalize";
+import { rankPosterCandidates } from "../services/poster-utils";
 
 export interface MovieSearchSelection {
   source: MovieProviderId;
@@ -162,5 +163,14 @@ export async function resolveMovieRecord(
 
   // Preserve the selected source's identifier even if another source failed.
   if (!record.sourceIds[selection.source]) record.sourceIds[selection.source] = selection.id;
+
+  // Choose the highest-resolution candidate when dimensions are available.
+  // Unknown-size providers remain fallback candidates in configured order.
+  record.posterCandidates = rankPosterCandidates(record.posterCandidates);
+  if (record.posterCandidates.length > 0) {
+    const bestPoster = record.posterCandidates[0];
+    record.poster = bestPoster.url;
+    record.fieldSources.poster = bestPoster.source;
+  }
   return record;
 }
