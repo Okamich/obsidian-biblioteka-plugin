@@ -1,6 +1,12 @@
-import { App, Plugin, Setting, SettingGroup } from "obsidian";
+import { App, Notice, Plugin, Setting, SettingGroup } from "obsidian";
 import { MovieProviderId } from "../models/movie";
-import { BibliotekaSettings, MOVIE_FIELD_DEFAULTS, MOVIE_FIELD_LABELS, MOVIE_FIELD_ORDER } from "../settings";
+import {
+  BibliotekaSettings,
+  getMovieFieldPropertyError,
+  MOVIE_FIELD_DEFAULTS,
+  MOVIE_FIELD_LABELS,
+  MOVIE_FIELD_ORDER,
+} from "../settings";
 import { FolderSuggest } from "./folder-suggest";
 
 export interface SettingsPlugin extends Plugin {
@@ -112,7 +118,7 @@ export function renderMovieSettings(containerEl: HTMLElement, app: App, plugin: 
   fields.createEl("summary", { text: "Metadata fields" });
   const fieldsContent = fields.createDiv({ cls: "biblioteka-settings-section-content" });
   fieldsContent.createEl("p", {
-    text: "Choose which movie metadata fields to process and the property name used in note frontmatter.",
+    text: "Choose which movie metadata fields to process and the property name used in note frontmatter. Title is required; Biblioteka-managed properties are reserved.",
     cls: "biblioteka-muted",
   });
   const metadataGroup = new SettingGroup(fieldsContent);
@@ -124,12 +130,21 @@ export function renderMovieSettings(containerEl: HTMLElement, app: App, plugin: 
         .setPlaceholder(MOVIE_FIELD_DEFAULTS[field].property)
         .setValue(fieldSetting.property)
         .onChange(async (value) => {
-          plugin.settings.movieFields[field].property = value.trim() || MOVIE_FIELD_DEFAULTS[field].property;
+          const candidate = value.trim();
+          const error = getMovieFieldPropertyError(field, candidate, plugin.settings.movieFields);
+          if (error) {
+            new Notice(error);
+            text.setValue(fieldSetting.property);
+            return;
+          }
+          plugin.settings.movieFields[field].property = candidate;
           await plugin.saveSettings();
         }))
       .addToggle((toggle) => toggle
-        .setValue(fieldSetting.enabled)
+        .setValue(field === "title" ? true : fieldSetting.enabled)
+        .setDisabled(field === "title")
         .onChange(async (value) => {
+          if (field === "title") return;
           plugin.settings.movieFields[field].enabled = value;
           await plugin.saveSettings();
         }));
