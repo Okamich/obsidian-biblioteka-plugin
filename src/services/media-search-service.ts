@@ -54,8 +54,31 @@ export async function searchMedia(
         const key = settings.omdbApiKey.trim();
         if (!key) { failures.push("OMDb: API key missing"); continue; }
         const omdbType = kind === "movie" ? "movie" : kind === "series" ? "series" : undefined;
-        const response = await new OMDbProvider(key).search(query, 1, omdbType);
-        for (const item of response.Search ?? []) {
+        const provider = new OMDbProvider(key);
+        // OMDb indexes titles primarily by their English/original title. Search
+        // the user's query first, then alternate titles discovered from earlier providers.
+        const alternateTitles = items.flatMap((result) => {
+          if (result.source === "kinopoisk" && result.kinopoiskItem) {
+            const item = result.kinopoiskItem;
+            return [item.nameOriginal, item.nameEn, item.nameRu];
+          }
+          if (result.source === "tmdb" && result.tmdbItem) {
+            return [result.tmdbItem.original_title, result.tmdbItem.title];
+          }
+          return [];
+        }).filter((title): title is string => Boolean(title?.trim()));
+        const searchQueries = [...new Set([query, ...alternateTitles].map((title) => title.trim()).filter(Boolean))];
+        const found = new Map<string, OMDbSearchItem>();
+        for (const searchQuery of searchQueries) {
+          try {
+            const response = await provider.search(searchQuery, 1, omdbType);
+            for (const item of response.Search ?? []) found.set(item.imdbID, item);
+          } catch (error) {
+            // A failed alternate query must not discard results from other queries.
+            if (searchQuery === query) throw error;
+          }
+        }
+        for (const item of found.values()) {
           if (item.Type === "episode") continue;
           if (kind === "movie" && item.Type !== "movie") continue;
           if (kind === "series" && item.Type !== "series") continue;
