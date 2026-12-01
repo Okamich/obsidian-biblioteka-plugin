@@ -15,7 +15,8 @@ export interface UnifiedSearchResult {
   rating?: string | number;
   kinopoiskItem?: KinopoiskSearchItem;
   omdbItem?: OMDbSearchItem;
-  tmdbItem?: TMDBSearchItem;\n  tmdbSeriesItem?: TMDBSeriesSearchItem;
+  tmdbItem?: TMDBSearchItem;
+  tmdbSeriesItem?: TMDBSeriesSearchItem;
 }
 
 export interface MediaSearchResponse {
