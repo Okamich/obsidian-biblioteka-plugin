@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeKinopoisk, normalizeOMDb, normalizeTMDBSeries } from "./normalize";
-import { TMDBProvider } from "./tmdb";
+import type { TMDBProvider } from "./tmdb";
 
 describe("series provider normalization", () => {
   it("collects Kinopoisk season and episode statistics without counting specials as seasons", () => {
@@ -89,7 +89,7 @@ describe("series provider normalization", () => {
       origin_country: ["GB"],
       vote_average: 8.5,
       vote_count: 500,
-    }, new TMDBProvider("test-key"));
+    }, { posterUrl: (path?: string | null) => path ? `https://image.tmdb.org/t/p/original${path}` : "" } as unknown as TMDBProvider);
 
     expect(record.seasonsCount).toBe(2);
     expect(record.episodesCount).toBe(140);
