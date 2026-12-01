@@ -30,7 +30,7 @@ export async function searchMedia(
 ): Promise<MediaSearchResponse> {
   const items: UnifiedSearchResult[] = [];
   const failures: string[] = [];
-  const providerIds = getEnabledProviderIds(settings);
+  const providerIds = getEnabledProviderIds(settings, kind);
   for (const providerId of providerIds) {
     try {
       if (providerId === "kinopoisk") {
