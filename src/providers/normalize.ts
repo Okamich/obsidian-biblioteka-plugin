@@ -3,13 +3,14 @@ import {
   MovieRecord,
   MovieRating,
   MovieField,
+  SeriesField,
   mergeMovieRecord,
 } from "../models/movie";
-import { KinopoiskProvider, KinopoiskDetails } from "./kinopoisk";
+import { KinopoiskProvider, KinopoiskDetails, KinopoiskSeason } from "./kinopoisk";
 import { OMDbProvider, OMDbDetails } from "./omdb";
-import { TMDBProvider, TMDBMovieDetails } from "./tmdb";
+import { TMDBProvider, TMDBMovieDetails, TMDBSeriesDetails } from "./tmdb";
 
-function fieldEnabled(fields: MovieField[] | undefined, field: MovieField): boolean {
+function fieldEnabled(fields: SeriesField[] | undefined, field: SeriesField): boolean {
   return !fields || fields.includes(field);
 }
 
@@ -53,7 +54,7 @@ function parseRatingDetails(value: string): { value: number; scale?: string } | 
 export function normalizeKinopoisk(
   details: KinopoiskDetails,
   staff: KinopoiskStaffItem[] = [],
-  enabledFields?: MovieField[],
+  enabledFields?: SeriesField[],
 ): MovieRecord {
   const kpType = (details.type ?? "").toUpperCase();
   const record = createEmptyMovieRecord(kpType.includes("TV") || kpType.includes("SERIES") ? "series" : "movie");
@@ -68,6 +69,22 @@ export function normalizeKinopoisk(
   if (fieldEnabled(enabledFields, "director")) record.director = unique(staff.filter((item) => item.professionKey === "DIRECTOR").map((item) => item.nameRu || item.nameEn));
   if (fieldEnabled(enabledFields, "writer")) record.writer = unique(staff.filter((item) => item.professionKey === "WRITER").map((item) => item.nameRu || item.nameEn));
   if (fieldEnabled(enabledFields, "actors")) record.actors = unique(staff.filter((item) => item.professionKey === "ACTOR").slice(0, 10).map((item) => item.nameRu || item.nameEn));
+  if (record.type === "series") {
+    const seasonItems = seasons;
+    const episodeItems = seasonItems.flatMap((season) => season.episodes ?? []);
+    if (fieldEnabled(enabledFields, "seasonsCount")) record.seasonsCount = seasonItems.filter((season) => season.number > 0).length;
+    if (fieldEnabled(enabledFields, "episodesCount")) record.episodesCount = episodeItems.length;
+    if (fieldEnabled(enabledFields, "specialsCount")) record.specialsCount = seasonItems.filter((season) => season.number === 0).reduce((sum, season) => sum + (season.episodes?.length ?? 0), 0);
+    if (fieldEnabled(enabledFields, "episodeRuntime") && details.filmLength && details.filmLength > 0) record.episodeRuntime = [details.filmLength];
+    if (fieldEnabled(enabledFields, "firstAirDate")) record.firstAirDate = clean(episodeItems.map((item) => item.releaseDate).filter(Boolean).sort()[0]);
+    if (fieldEnabled(enabledFields, "lastAirDate")) record.lastAirDate = clean(episodeItems.map((item) => item.releaseDate).filter(Boolean).sort().slice(-1)[0]);
+    if (fieldEnabled(enabledFields, "startYear")) record.startYear = details.startYear ?? details.year ?? null;
+    if (fieldEnabled(enabledFields, "endYear")) record.endYear = details.endYear ?? null;
+    if (fieldEnabled(enabledFields, "seriesStatus")) record.seriesStatus = clean(details.productionStatus);
+    if (fieldEnabled(enabledFields, "isCompleted")) record.isCompleted = typeof details.completed === "boolean" ? details.completed : null;
+    if (fieldEnabled(enabledFields, "seriesFormat")) record.seriesFormat = clean(details.type);
+    if (fieldEnabled(enabledFields, "productionCompanies")) record.productionCompanies = unique((details.productionCompanies ?? []).map((item) => item.name));
+  }
   record.poster = clean(details.posterUrl);
   if (record.poster) record.posterCandidates.push({ source: "kinopoisk", url: record.poster });
   record.ratings.push(...rating("Kinopoisk", details.ratingKinopoisk, details.ratingKinopoiskVoteCount, details.webUrl));
@@ -148,6 +165,49 @@ export function normalizeTMDB(details: TMDBMovieDetails, provider: TMDBProvider,
   return record;
 }
 
+
+export function normalizeTMDBSeries(details: TMDBSeriesDetails, provider: TMDBProvider, enabledFields?: SeriesField[]): MovieRecord {
+  const record = createEmptyMovieRecord("series");
+  if (fieldEnabled(enabledFields, "title")) record.title = clean(details.name);
+  if (fieldEnabled(enabledFields, "originalTitle")) record.originalTitle = clean(details.original_name);
+  if (fieldEnabled(enabledFields, "year")) record.year = Number(details.first_air_date?.slice(0, 4) ?? 0) || null;
+  if (fieldEnabled(enabledFields, "genres")) record.genres = unique((details.genres ?? []).map((item) => item.name));
+  if (fieldEnabled(enabledFields, "countries")) record.countries = unique(details.origin_country ?? []);
+  if (fieldEnabled(enabledFields, "plot")) record.plot = clean(details.overview);
+  if (fieldEnabled(enabledFields, "seasonsCount")) record.seasonsCount = details.number_of_seasons ?? null;
+  if (fieldEnabled(enabledFields, "episodesCount")) record.episodesCount = details.number_of_episodes ?? null;
+  if (fieldEnabled(enabledFields, "episodeRuntime")) record.episodeRuntime = [...new Set((details.episode_run_time ?? []).filter((n) => Number.isFinite(n) && n > 0))];
+  if (fieldEnabled(enabledFields, "firstAirDate")) record.firstAirDate = clean(details.first_air_date);
+  if (fieldEnabled(enabledFields, "lastAirDate")) record.lastAirDate = clean(details.last_air_date);
+  if (fieldEnabled(enabledFields, "startYear")) record.startYear = Number(details.first_air_date?.slice(0, 4) ?? 0) || null;
+  if (fieldEnabled(enabledFields, "endYear")) record.endYear = Number(details.last_air_date?.slice(0, 4) ?? 0) || null;
+  if (fieldEnabled(enabledFields, "seriesStatus")) record.seriesStatus = clean(details.status);
+  if (fieldEnabled(enabledFields, "isCompleted")) record.isCompleted = details.status === "Ended" ? true : details.in_production ? false : null;
+  if (fieldEnabled(enabledFields, "seriesFormat")) record.seriesFormat = clean(details.type);
+  if (fieldEnabled(enabledFields, "specialsCount")) record.specialsCount = details.seasons?.find((season) => season.season_number === 0)?.episode_count ?? null;
+  if (fieldEnabled(enabledFields, "network")) record.network = unique((details.networks ?? []).map((item) => item.name));
+  if (fieldEnabled(enabledFields, "creators")) record.creators = unique((details.created_by ?? []).map((item) => item.name));
+  if (fieldEnabled(enabledFields, "productionCompanies")) record.productionCompanies = unique((details.production_companies ?? []).map((item) => item.name));
+  if (fieldEnabled(enabledFields, "originalLanguage")) record.originalLanguage = clean(details.original_language);
+  if (fieldEnabled(enabledFields, "writer")) record.writer = unique((details.credits?.crew ?? []).filter((item) => /writer|screenplay|story/i.test(item.job)).map((item) => item.name));
+  if (fieldEnabled(enabledFields, "actors")) record.actors = unique((details.credits?.cast ?? []).sort((a, b) => a.order - b.order).slice(0, 10).map((item) => item.name));
+  const posters = [...(details.images?.posters ?? [])].sort((a, b) => b.width * b.height - a.width * a.height).slice(0, 20);
+  const primaryPoster = provider.posterUrl(details.poster_path);
+  if (primaryPoster) {
+    const meta = posters.find((poster) => provider.posterUrl(poster.file_path) === primaryPoster);
+    record.posterCandidates.push({ source: "tmdb", url: primaryPoster, ...(meta ? { width: meta.width, height: meta.height, language: meta.iso_639_1 } : {}) });
+  }
+  if (primaryPoster) record.poster = primaryPoster;
+  if ((details.vote_count ?? 0) > 0) record.ratings.push(...rating("TMDB", details.vote_average, details.vote_count, `https://www.themoviedb.org/tv/${details.id}`));
+  if (details.external_ids?.imdb_id) record.externalIds.imdb = details.external_ids.imdb_id;
+  record.sourceIds.tmdb = String(details.id);
+  for (const poster of posters) {
+    const url = provider.posterUrl(poster.file_path);
+    if (url && url !== primaryPoster) record.posterCandidates.push({ source: "tmdb", url, width: poster.width, height: poster.height, language: poster.iso_639_1 });
+  }
+  return record;
+}
+
 function parseRating(value?: string): number | undefined {
   if (!value || value === "N/A") return undefined;
   const match = value.match(/\d+(?:\.\d+)?/);
@@ -167,7 +227,7 @@ export async function fetchKinopoiskRecord(provider: KinopoiskProvider, id: numb
   if (needsStaff) {
     try { staff = await provider.getStaff(id); } catch { /* Staff is supplemental; retain the core record. */ }
   }
-  return normalizeKinopoisk(details, staff, enabledFields);
+  return normalizeKinopoisk(details, staff, enabledFields, seasons);
 }
 
 export async function fetchOMDbRecord(provider: OMDbProvider, id: string, enabledFields?: MovieField[]): Promise<MovieRecord> {
@@ -177,6 +237,11 @@ export async function fetchOMDbRecord(provider: OMDbProvider, id: string, enable
 export async function fetchTMDBRecord(provider: TMDBProvider, id: number, enabledFields?: MovieField[]): Promise<MovieRecord> {
   const needsCredits = ["director", "writer", "actors"].some((field) => fieldEnabled(enabledFields, field as MovieField));
   return normalizeTMDB(await provider.getDetails(id, needsCredits), provider, enabledFields);
+}
+
+export async function fetchTMDBSeriesRecord(provider: TMDBProvider, id: number, enabledFields?: SeriesField[]): Promise<MovieRecord> {
+  const needsCredits = ["writer", "actors"].some((field) => fieldEnabled(enabledFields, field as SeriesField));
+  return normalizeTMDBSeries(await provider.getSeriesDetails(id, needsCredits), provider, enabledFields);
 }
 
 export function mergeProviderRecord(target: MovieRecord, incoming: MovieRecord, provider: "kinopoisk" | "omdb" | "tmdb"): MovieRecord {
