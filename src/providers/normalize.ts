@@ -135,7 +135,7 @@ export function normalizeOMDb(details: OMDbDetails, enabledFields?: SeriesField[
   return record;
 }
 
-export function normalizeTMDB(details: TMDBMovieDetails, provider: TMDBProvider, enabledFields?: MovieField[]): MovieRecord {
+export function normalizeTMDB(details: TMDBMovieDetails, provider: TMDBProvider, enabledFields?: SeriesField[]): MovieRecord {
   const record = createEmptyMovieRecord("movie");
   if (fieldEnabled(enabledFields, "title")) record.title = clean(details.title);
   if (fieldEnabled(enabledFields, "originalTitle")) record.originalTitle = clean(details.original_title);
@@ -186,7 +186,7 @@ export function normalizeTMDBSeries(details: TMDBSeriesDetails, provider: TMDBPr
   if (fieldEnabled(enabledFields, "genres")) record.genres = unique((details.genres ?? []).map((item) => item.name));
   if (fieldEnabled(enabledFields, "countries")) record.countries = unique(details.origin_country ?? []);
   if (fieldEnabled(enabledFields, "plot")) record.plot = clean(details.overview);
-  if (fieldEnabled(enabledFields, "seasonsCount")) record.seasonsCount = details.number_of_seasons ?? null;
+  if (fieldEnabled(enabledFields, "seasonsCount")) record.seasonsCount = details.seasons?.length ? details.seasons.filter((season) => season.season_number > 0).length : details.number_of_seasons ?? null;
   if (fieldEnabled(enabledFields, "episodesCount")) record.episodesCount = details.number_of_episodes ?? null;
   if (fieldEnabled(enabledFields, "episodeRuntime")) record.episodeRuntime = [...new Set((details.episode_run_time ?? []).filter((n) => Number.isFinite(n) && n > 0))];
   if (fieldEnabled(enabledFields, "firstAirDate")) record.firstAirDate = clean(details.first_air_date);
@@ -194,7 +194,7 @@ export function normalizeTMDBSeries(details: TMDBSeriesDetails, provider: TMDBPr
   if (fieldEnabled(enabledFields, "startYear")) record.startYear = Number(details.first_air_date?.slice(0, 4) ?? 0) || null;
   if (fieldEnabled(enabledFields, "endYear")) record.endYear = Number(details.last_air_date?.slice(0, 4) ?? 0) || null;
   if (fieldEnabled(enabledFields, "seriesStatus")) record.seriesStatus = clean(details.status);
-  if (fieldEnabled(enabledFields, "isCompleted")) record.isCompleted = details.status === "Ended" ? true : details.in_production ? false : null;
+  if (fieldEnabled(enabledFields, "isCompleted")) record.isCompleted = /^(ended|canceled)$/i.test(details.status ?? "") ? true : details.in_production ? false : null;
   if (fieldEnabled(enabledFields, "seriesFormat")) record.seriesFormat = clean(details.type);
   if (fieldEnabled(enabledFields, "specialsCount")) record.specialsCount = details.seasons?.find((season) => season.season_number === 0)?.episode_count ?? null;
   if (fieldEnabled(enabledFields, "network")) record.network = unique((details.networks ?? []).map((item) => item.name));
