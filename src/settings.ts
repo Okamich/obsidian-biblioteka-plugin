@@ -131,7 +131,8 @@ export const DEFAULT_SETTINGS: BibliotekaSettings = {
   movieFields: MOVIE_FIELD_DEFAULTS,
   seriesEnabledProviders: { kinopoisk: true, omdb: true, tmdb: false },
   seriesProviderOrder: ["kinopoisk", "omdb", "tmdb"],
-  seriesFields: Object.fromEntries(
-    MOVIE_FIELD_ORDER.map((field) => [field, { ...MOVIE_FIELD_DEFAULTS[field] }]),
-  ) as Record<MovieField, MovieFieldSetting>,
+  seriesFields: MOVIE_FIELD_ORDER.reduce((fields, field) => {
+    fields[field] = { ...MOVIE_FIELD_DEFAULTS[field] };
+    return fields;
+  }, {} as Record<MovieField, MovieFieldSetting>),
 };
