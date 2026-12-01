@@ -1,6 +1,6 @@
 import { App, Notice, TFile } from "obsidian";
 import { MovieField, MovieRecord, MovieProviderId, SeriesField } from "../models/movie";
-import { MOVIE_FIELD_ORDER, SERIES_FIELD_ORDER, SERIES_FIELD_DEFAULTS } from "../settings";
+import { SERIES_FIELD_ORDER, SERIES_FIELD_DEFAULTS } from "../settings";
 import { createMarkdownFile, saveRemoteImage } from "./note-file-service";
 import { renderMovieNote } from "./movie-note-renderer";
 import type { PosterStorageMode } from "../settings";
