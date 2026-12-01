@@ -158,7 +158,7 @@ export class MediaSearchModal extends Modal {
         id: item.id,
         title: item.title,
         year: item.year,
-        mediaType: item.type === "TV series" ? "series" as const : item.type === "TV show" ? "tv_show" as const : "movie" as const,
+        mediaType: item.type === "TV series" || item.type === "TV show" ? "series" as const : "movie" as const,
         originalTitle: item.kinopoiskItem?.nameOriginal || item.kinopoiskItem?.nameEn || item.tmdbItem?.original_title,
       };
       const failures: string[] = [];
@@ -173,7 +173,7 @@ export class MediaSearchModal extends Modal {
           tmdb: this.plugin.settings.tmdbApiKey,
         },
         (provider, error) => failures.push(`${provider}: ${getErrorMessage(error)}`),
-        getEnabledMovieFields(this.plugin.settings, record.type === "series"),
+        getEnabledMovieFields(this.plugin.settings, selection.mediaType === "series"),
       );
       if (!record.title) record.title = item.title;
       if (!record.year && item.year) record.year = item.year;
