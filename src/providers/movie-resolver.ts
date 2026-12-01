@@ -1,8 +1,8 @@
-import { createEmptyMovieRecord, mergeMovieRecord, MovieField, MovieProviderId, MovieRecord } from "../models/movie";
+import { createEmptyMovieRecord, mergeMovieRecord, SeriesField, MovieProviderId, MovieRecord } from "../models/movie";
 import { KinopoiskProvider, KinopoiskSearchItem } from "./kinopoisk";
 import { OMDbProvider, OMDbSearchItem } from "./omdb";
 import { TMDBProvider, TMDBSearchItem } from "./tmdb";
-import { fetchKinopoiskRecord, fetchOMDbRecord, fetchTMDBRecord } from "./normalize";
+import { fetchKinopoiskRecord, fetchOMDbRecord, fetchTMDBRecord, fetchTMDBSeriesRecord } from "./normalize";
 import { rankPosterCandidates } from "../services/poster-utils";
 
 export interface MovieSearchSelection {
@@ -45,7 +45,7 @@ async function loadKinopoisk(
   provider: KinopoiskProvider,
   selection: MovieSearchSelection,
   record: MovieRecord,
-  enabledFields?: MovieField[],
+  enabledFields?: SeriesField[],
 ): Promise<MovieRecord | undefined> {
   if (selection.source === "kinopoisk") return fetchKinopoiskRecord(provider, Number(selection.id), enabledFields);
   const knownId = record.sourceIds.kinopoisk;
@@ -114,6 +114,51 @@ async function searchTMDBByTitle(
   return fetchTMDBRecord(provider, matches[0].id, enabledFields);
 }
 
+async function searchTMDBSeriesByTitle(
+  provider: TMDBProvider,
+  selection: MovieSearchSelection,
+  record: MovieRecord,
+  enabledFields?: SeriesField[],
+): Promise<MovieRecord | undefined> {
+  const titles = getSearchTitles(selection, record);
+  const found = new Map<number, import("./tmdb").TMDBSeriesSearchItem>();
+  for (const title of titles) {
+    const response = await provider.searchSeries(title);
+    for (const item of response.results ?? []) found.set(item.id, item);
+  }
+  const matches = [...found.values()].filter((item) =>
+    [item.name, item.original_name].some((title) => isSameTitle(title, titles))
+    && sameYear(item.first_air_date, selection.year),
+  );
+  if (matches.length !== 1) return undefined;
+  return fetchTMDBSeriesRecord(provider, matches[0].id, enabledFields);
+}
+
+async function loadTMDBSeries(
+  provider: TMDBProvider,
+  selection: MovieSearchSelection,
+  record: MovieRecord,
+  enabledFields?: SeriesField[],
+): Promise<MovieRecord | undefined> {
+  if (selection.source === "tmdb") return fetchTMDBSeriesRecord(provider, Number(selection.id), enabledFields);
+  const imdbId = selection.source === "omdb" ? selection.id : record.externalIds.imdb;
+  if (imdbId) {
+    const found = await provider.findByExternalId(imdbId);
+    const matches = found.tv_results ?? [];
+    if (matches.length === 1) return fetchTMDBSeriesRecord(provider, matches[0].id, enabledFields);
+    if (matches.length > 1) {
+      const titles = getSearchTitles(selection, record);
+      const exact = matches.filter((item) =>
+        [item.name, item.original_name].some((title) => isSameTitle(title, titles))
+        && sameYear(item.first_air_date, selection.year),
+      );
+      if (exact.length === 1) return fetchTMDBSeriesRecord(provider, exact[0].id, enabledFields);
+    }
+    return searchTMDBSeriesByTitle(provider, selection, record, enabledFields);
+  }
+  return searchTMDBSeriesByTitle(provider, selection, record, enabledFields);
+}
+
 async function loadTMDB(
   provider: TMDBProvider,
   selection: MovieSearchSelection,
@@ -156,7 +201,7 @@ export async function resolveMovieRecord(
     if (selectedKey) {
       if (selection.source === "kinopoisk") identityRecord = await fetchKinopoiskRecord(new KinopoiskProvider(selectedKey), Number(selection.id), enabledFields);
       else if (selection.source === "omdb") identityRecord = await fetchOMDbRecord(new OMDbProvider(selectedKey), selection.id, enabledFields);
-      else identityRecord = await fetchTMDBRecord(new TMDBProvider(selectedKey), Number(selection.id), enabledFields);
+      else identityRecord = selection.mediaType === "movie"\n        ? await fetchTMDBRecord(new TMDBProvider(selectedKey), Number(selection.id), enabledFields)\n        : await fetchTMDBSeriesRecord(new TMDBProvider(selectedKey), Number(selection.id), enabledFields);
     }
   } catch (error) {
     onProviderError?.(selection.source, error);
