@@ -2,7 +2,7 @@ import { App, Plugin, PluginSettingTab, Setting, SettingGroup } from "obsidian";
 import { BibliotekaSettings } from "../settings";
 import { renderApiSettings } from "./api-settings-view";
 import { FolderSuggest } from "./folder-suggest";
-import { renderMovieSettings, SettingsPlugin } from "./movie-settings-view";
+import { renderMovieSettings, SettingsPlugin } from "./movie-settings-view";\nimport { renderSeriesSettings } from "./series-settings-view";
 
 export class BibliotekaSettingTab extends PluginSettingTab {
   plugin: SettingsPlugin;
@@ -70,6 +70,6 @@ export class BibliotekaSettingTab extends PluginSettingTab {
         }));
 
     renderApiSettings(containerEl, this.plugin);
-    renderMovieSettings(containerEl, this.app, this.plugin);
+    renderMovieSettings(containerEl, this.app, this.plugin);\n    renderSeriesSettings(containerEl, this.app, this.plugin);
   }
 }
