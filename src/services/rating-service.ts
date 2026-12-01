@@ -4,6 +4,7 @@ import { resolveMovieRecord } from "../providers/movie-resolver";
 import { normalizeMediaType } from "./duplicate-service";
 import { renderRatingsTable } from "./ratings-renderer";
 import { isRatingRefreshTarget } from "./rating-refresh-target";
+import { normalizeRatingMediaType } from "./rating-media-type";
 import { BibliotekaSettings, MOVIE_FIELD_DEFAULTS, MOVIE_FIELD_ORDER } from "../settings";
 
 export async function refreshRatings(app: App, settings: BibliotekaSettings): Promise<void> {
@@ -43,7 +44,7 @@ export async function refreshRatings(app: App, settings: BibliotekaSettings): Pr
       if (!source) continue;
       const title = String(fm[titleProperty] ?? file.basename);
       const year = Number(fm[yearProperty]) || 0;
-      const mediaType = normalizeMediaType(String(fm.type ?? "")) === "series" ? "series" as const : "movie" as const;
+      const mediaType = normalizeRatingMediaType(fm.type);
       const record = await resolveMovieRecord(
         { source, id: String(ids[source]), title, year, mediaType },
         providerOrder,
