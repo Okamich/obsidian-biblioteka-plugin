@@ -164,14 +164,14 @@ export class MediaSearchModal extends Modal {
       const failures: string[] = [];
       const record = await resolveMovieRecord(
         selection,
-        this.plugin.settings.providerOrder.filter((id) => this.plugin.settings.enabledProviders[id]),
+        (record.type === "series" ? this.plugin.settings.seriesProviderOrder.filter((id) => this.plugin.settings.seriesEnabledProviders[id]) : this.plugin.settings.providerOrder.filter((id) => this.plugin.settings.enabledProviders[id])),
         {
           kinopoisk: this.plugin.settings.kinopoiskApiKey,
           omdb: this.plugin.settings.omdbApiKey,
           tmdb: this.plugin.settings.tmdbApiKey,
         },
         (provider, error) => failures.push(`${provider}: ${getErrorMessage(error)}`),
-        getEnabledMovieFields(this.plugin.settings),
+        getEnabledMovieFields(this.plugin.settings, record.type === "series"),
       );
       if (!record.title) record.title = item.title;
       if (!record.year && item.year) record.year = item.year;
