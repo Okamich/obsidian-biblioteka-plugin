@@ -3,6 +3,7 @@ import { OMDbProvider, OMDbSearchItem } from "../providers/omdb";
 import { TMDBProvider, TMDBSearchItem } from "../providers/tmdb";
 import { MovieProviderId } from "../models/movie";
 import { BibliotekaSettings } from "../settings";
+import { isOmdbTooManyResultsError } from "./omdb-errors";
 
 export interface UnifiedSearchResult {
   source: MovieProviderId;
@@ -74,6 +75,9 @@ export async function searchMedia(
             const response = await provider.search(searchQuery, 1, omdbType);
             for (const item of response.Search ?? []) found.set(item.imdbID, item);
           } catch (error) {
+            // OMDb reports this for broad terms. It is a search limitation, not
+            // an outage: keep trying provider-discovered original titles.
+            if (isOmdbTooManyResultsError(error)) continue;
             // A failed alternate query must not discard results from other queries.
             if (searchQuery === query) throw error;
           }
