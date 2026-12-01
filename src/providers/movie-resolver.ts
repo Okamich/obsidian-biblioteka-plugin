@@ -1,6 +1,6 @@
 import { createEmptyMovieRecord, mergeMovieRecord, MovieField, MovieProviderId, MovieRecord } from "../models/movie";
-import { KinopoiskProvider } from "./kinopoisk";
-import { OMDbProvider } from "./omdb";
+import { KinopoiskProvider, KinopoiskSearchItem } from "./kinopoisk";
+import { OMDbProvider, OMDbSearchItem } from "./omdb";
 import { TMDBProvider, TMDBSearchItem } from "./tmdb";
 import { fetchKinopoiskRecord, fetchOMDbRecord, fetchTMDBRecord } from "./normalize";
 import { rankPosterCandidates } from "../services/poster-utils";
@@ -51,7 +51,7 @@ async function loadKinopoisk(
   const knownId = record.sourceIds.kinopoisk;
   if (knownId) return fetchKinopoiskRecord(provider, Number(knownId), enabledFields);
   const titles = getSearchTitles(selection, record);
-  const found = new Map<number, (Awaited<ReturnType<KinopoiskProvider["search"]>>["films"] extends (infer T)[] | undefined ? T : never)>();
+  const found = new Map<number, KinopoiskSearchItem>();
   for (const title of titles) {
     const response = await provider.search(title);
     for (const item of response.films ?? []) found.set(item.filmId, item);
@@ -79,7 +79,7 @@ async function loadOMDb(
   const imdbId = record.externalIds.imdb;
   if (imdbId) return fetchOMDbRecord(provider, imdbId, enabledFields);
   const titles = getSearchTitles(selection, record);
-  const found = new Map<string, Awaited<ReturnType<OMDbProvider["search"]>>["Search"] extends (infer T)[] | undefined ? T : never>();
+  const found = new Map<string, OMDbSearchItem>();
   const omdbType = selection.mediaType === "movie" ? "movie" : "series";
   for (const title of titles) {
     const response = await provider.search(title, 1, omdbType);
