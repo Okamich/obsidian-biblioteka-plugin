@@ -9,8 +9,9 @@ export interface MovieSearchSelection {
   source: MovieProviderId;
   id: string;
   title: string;
+  originalTitle?: string;
   year: number;
-  mediaType: "movie" | "series";
+  mediaType: "movie" | "series" | "tv_show";
 }
 
 export interface MovieProviderKeys {
@@ -30,8 +31,14 @@ function sameYear(value: string | number | undefined, year: number): boolean {
   return !match || Number(match[0]) === year;
 }
 
-function isSameTitle(candidate: string | undefined, title: string): boolean {
-  return Boolean(candidate && normalizeTitle(candidate) === normalizeTitle(title));
+function isSameTitle(candidate: string | undefined, titles: string[]): boolean {
+  return Boolean(candidate && titles.some((title) => normalizeTitle(candidate) === normalizeTitle(title)));
+}
+
+function getSearchTitles(selection: MovieSearchSelection, record?: MovieRecord): string[] {
+  return [...new Set([
+    selection.title, selection.originalTitle, record?.title, record?.originalTitle,
+  ].map((value) => value?.trim()).filter((value): value is string => Boolean(value)))];
 }
 
 async function loadKinopoisk(
@@ -43,11 +50,20 @@ async function loadKinopoisk(
   if (selection.source === "kinopoisk") return fetchKinopoiskRecord(provider, Number(selection.id), enabledFields);
   const knownId = record.sourceIds.kinopoisk;
   if (knownId) return fetchKinopoiskRecord(provider, Number(knownId), enabledFields);
-  const response = await provider.search(selection.title);
-  const matches = (response.films ?? []).filter((item) =>
-    [item.nameRu, item.nameEn, item.nameOriginal].some((title) => isSameTitle(title, selection.title))
+  const titles = getSearchTitles(selection, record);
+  const found = new Map<number, (Awaited<ReturnType<KinopoiskProvider["search"]>>["films"] extends (infer T)[] | undefined ? T : never)>();
+  for (const title of titles) {
+    const response = await provider.search(title);
+    for (const item of response.films ?? []) found.set(item.filmId, item);
+  }
+  const matches = [...found.values()].filter((item) =>
+    [item.nameRu, item.nameEn, item.nameOriginal].some((title) => isSameTitle(title, titles))
     && sameYear(item.year, selection.year)
-    && (selection.mediaType === "series" ? /TV|SERIES/i.test(item.type ?? "") : !/TV|SERIES/i.test(item.type ?? "")),
+    && (selection.mediaType === "tv_show"
+      ? (item.type ?? "").toUpperCase() === "TV_SHOW"
+      : selection.mediaType === "series"
+        ? /TV|SERIES/i.test(item.type ?? "") && (item.type ?? "").toUpperCase() !== "TV_SHOW"
+        : !/TV|SERIES/i.test(item.type ?? "")),
   );
   if (matches.length !== 1) return undefined;
   return fetchKinopoiskRecord(provider, matches[0].filmId, enabledFields);
@@ -62,10 +78,16 @@ async function loadOMDb(
   if (selection.source === "omdb") return fetchOMDbRecord(provider, selection.id, enabledFields);
   const imdbId = record.externalIds.imdb;
   if (imdbId) return fetchOMDbRecord(provider, imdbId, enabledFields);
-  const response = await provider.search(selection.title, 1, selection.mediaType);
-  const matches = (response.Search ?? []).filter((item) =>
-    item.Type === selection.mediaType
-    && isSameTitle(item.Title, selection.title)
+  const titles = getSearchTitles(selection, record);
+  const found = new Map<string, Awaited<ReturnType<OMDbProvider["search"]>>["Search"] extends (infer T)[] | undefined ? T : never>();
+  const omdbType = selection.mediaType === "movie" ? "movie" : "series";
+  for (const title of titles) {
+    const response = await provider.search(title, 1, omdbType);
+    for (const item of response.Search ?? []) found.set(item.imdbID, item);
+  }
+  const matches = [...found.values()].filter((item) =>
+    item.Type === omdbType
+    && isSameTitle(item.Title, titles)
     && sameYear(item.Year, selection.year),
   );
   if (matches.length !== 1) return undefined;
@@ -75,11 +97,18 @@ async function loadOMDb(
 async function searchTMDBByTitle(
   provider: TMDBProvider,
   selection: MovieSearchSelection,
+  record: MovieRecord,
   enabledFields?: MovieField[],
 ): Promise<MovieRecord | undefined> {
-  const response = await provider.search(selection.title);
-  const matches = (response.results ?? []).filter((item: TMDBSearchItem) =>
-    isSameTitle(item.title, selection.title) && sameYear(item.release_date, selection.year),
+  const titles = getSearchTitles(selection, record);
+  const found = new Map<number, TMDBSearchItem>();
+  for (const title of titles) {
+    const response = await provider.search(title);
+    for (const item of response.results ?? []) found.set(item.id, item);
+  }
+  const matches = [...found.values()].filter((item) =>
+    [item.title, item.original_title].some((title) => isSameTitle(title, titles))
+    && sameYear(item.release_date, selection.year),
   );
   if (matches.length !== 1) return undefined;
   return fetchTMDBRecord(provider, matches[0].id, enabledFields);
@@ -91,7 +120,7 @@ async function loadTMDB(
   record: MovieRecord,
   enabledFields?: MovieField[],
 ): Promise<MovieRecord | undefined> {
-  if (selection.mediaType === "series") return undefined;
+  if (selection.mediaType !== "movie") return undefined;
   if (selection.source === "tmdb") return fetchTMDBRecord(provider, Number(selection.id), enabledFields);
   const imdbId = selection.source === "omdb" ? selection.id : record.externalIds.imdb;
   if (imdbId) {
@@ -99,23 +128,19 @@ async function loadTMDB(
     const matches = found.movie_results ?? [];
     if (matches.length === 1) return fetchTMDBRecord(provider, matches[0].id, enabledFields);
     if (matches.length > 1) {
-      const exact = matches.filter((item) => isSameTitle(item.title, selection.title) && sameYear(item.release_date, selection.year));
+      const titles = getSearchTitles(selection, record);
+      const exact = matches.filter((item) =>
+        [item.title, item.original_title].some((title) => isSameTitle(title, titles))
+        && sameYear(item.release_date, selection.year),
+      );
       if (exact.length === 1) return fetchTMDBRecord(provider, exact[0].id, enabledFields);
     }
-
-    // External IDs are not guaranteed to resolve across every provider.
-    // Fall back only to a unique exact title/year match to avoid linking the
-    // note to a different film with a similar name.
-    return searchTMDBByTitle(provider, selection, enabledFields);
+    return searchTMDBByTitle(provider, selection, record, enabledFields);
   }
-  return searchTMDBByTitle(provider, selection, enabledFields);
+  return searchTMDBByTitle(provider, selection, record, enabledFields);
 }
 
-/**
- * Query providers sequentially in the user's configured order. Each provider
- * only fills fields that are still empty. Ratings and poster candidates are
- * collected from every successfully matched provider.
- */
+/** Query providers sequentially in the user's configured order. */
 export async function resolveMovieRecord(
   selection: MovieSearchSelection,
   order: MovieProviderId[],
@@ -123,12 +148,9 @@ export async function resolveMovieRecord(
   onProviderError?: (provider: MovieProviderId, error: unknown) => void,
   enabledFields?: MovieField[],
 ): Promise<MovieRecord> {
-  const record = createEmptyMovieRecord(selection.mediaType === "series" ? "series" : "movie");
+  const record = createEmptyMovieRecord(selection.mediaType);
   let identityRecord: MovieRecord | undefined;
 
-  // Resolve the selected search hit once to obtain stable cross-provider IDs.
-  // Its fields are not merged early: the configured provider order still
-  // determines which source wins each field.
   try {
     const selectedKey = keys[selection.source]?.trim();
     if (selectedKey) {
@@ -151,8 +173,6 @@ export async function resolveMovieRecord(
       else incoming = await loadTMDB(new TMDBProvider(key), selection, identityRecord ?? record, enabledFields);
       if (incoming) {
         mergeMovieRecord(record, incoming, providerId, enabledFields);
-        // Keep cross-provider IDs accumulated so later providers can resolve
-        // through identifiers discovered earlier in this same refresh.
         if (identityRecord) mergeMovieRecord(identityRecord, incoming, providerId, enabledFields);
         else identityRecord = incoming;
       }
@@ -161,11 +181,7 @@ export async function resolveMovieRecord(
     }
   }
 
-  // Preserve the selected source's identifier even if another source failed.
   if (!record.sourceIds[selection.source]) record.sourceIds[selection.source] = selection.id;
-
-  // Choose the highest-resolution candidate when dimensions are available.
-  // Unknown-size providers remain fallback candidates in configured order.
   record.posterCandidates = rankPosterCandidates(record.posterCandidates);
   if (record.posterCandidates.length > 0) {
     const bestPoster = record.posterCandidates[0];
