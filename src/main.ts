@@ -47,7 +47,7 @@ export default class BibliotekaPlugin extends Plugin {
       ...DEFAULT_SETTINGS.enabledProviders,
       ...(saved?.enabledProviders ?? {}),
     };
-    this.settings.movieFields = normalizeMovieFieldSettings(saved?.movieFields);
+    this.settings.movieFields = normalizeMovieFieldSettings(saved?.movieFields);\n    this.settings.seriesFields = normalizeMovieFieldSettings(saved?.seriesFields);\n    this.settings.seriesEnabledProviders = {\n      ...DEFAULT_SETTINGS.seriesEnabledProviders,\n      ...(saved?.seriesEnabledProviders ?? {}),\n    };\n    const savedSeriesOrder = Array.isArray(saved?.seriesProviderOrder) ? saved.seriesProviderOrder : [];\n    this.settings.seriesProviderOrder = [\n      ...savedSeriesOrder.filter((id: string) => id === "kinopoisk" || id === "omdb" || id === "tmdb"),\n      ...DEFAULT_SETTINGS.seriesProviderOrder.filter((id) => !savedSeriesOrder.includes(id)),\n    ];
     const savedOrder = Array.isArray(saved?.providerOrder) ? saved.providerOrder : [];
     this.settings.providerOrder = [
       ...savedOrder.filter((id: string) => id === "kinopoisk" || id === "omdb" || id === "tmdb"),
