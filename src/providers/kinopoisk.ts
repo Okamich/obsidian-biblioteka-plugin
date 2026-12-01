@@ -46,6 +46,8 @@ export interface KinopoiskDetails {
   year?: number;
   startYear?: number;
   endYear?: number;
+  premiereRu?: string;
+  premiereWorld?: string;
   completed?: boolean;
   productionStatus?: string;
   filmLength?: number;
