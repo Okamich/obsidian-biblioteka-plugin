@@ -18,7 +18,7 @@ export default class BibliotekaPlugin extends Plugin {
       id: "add-media",
       name: "Add media",
       callback: () => {
-        if (!getEnabledProviderIds(this.settings).some((id) => getProviderApiKey(this.settings, id))) {
+        if (![...getEnabledProviderIds(this.settings, "movie"), ...getEnabledProviderIds(this.settings, "series")].some((id) => getProviderApiKey(this.settings, id))) {
           new Notice("Enable at least one provider and add its API key in Biblioteka settings.");
           return;
         }
