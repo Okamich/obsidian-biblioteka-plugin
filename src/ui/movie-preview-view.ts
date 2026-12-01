@@ -73,17 +73,18 @@ export function renderMoviePreview(
     fields[key] = control;
   };
 
+  const configuredFields = record.type === "series" ? settings.seriesFields : settings.movieFields;
   addField("title", "Title", record.title);
-  if (settings.movieFields.originalTitle.enabled) addField("originalTitle", "Original title", record.originalTitle);
-  if (settings.movieFields.year.enabled) addField("year", "Year", record.year == null ? "" : String(record.year));
-  if (settings.movieFields.genres.enabled) addField("genres", "Genres (comma-separated)", record.genres.join(", "));
-  if (settings.movieFields.countries.enabled) addField("countries", "Production countries (comma-separated)", record.countries.join(", "));
-  if (settings.movieFields.plot.enabled) addField("plot", "Plot", record.plot, true);
-  if (settings.movieFields.director.enabled) addField("director", "Director (comma-separated)", record.director.join(", "));
-  if (settings.movieFields.writer.enabled) addField("writer", "Writer (comma-separated)", record.writer.join(", "));
-  if (settings.movieFields.duration.enabled) addField("duration", "Duration (minutes)", record.duration == null ? "" : String(record.duration));
-  if (settings.movieFields.studio.enabled) addField("studio", "Studio (comma-separated)", record.studio.join(", "));
-  if (settings.movieFields.actors.enabled) addField("actors", "Starring (comma-separated)", record.actors.join(", "));
+  if (configuredFields.originalTitle.enabled) addField("originalTitle", "Original title", record.originalTitle);
+  if (configuredFields.year.enabled) addField("year", "Year", record.year == null ? "" : String(record.year));
+  if (configuredFields.genres.enabled) addField("genres", "Genres (comma-separated)", record.genres.join(", "));
+  if (configuredFields.countries.enabled) addField("countries", "Production countries (comma-separated)", record.countries.join(", "));
+  if (configuredFields.plot.enabled) addField("plot", "Plot", record.plot, true);
+  if (configuredFields.director.enabled) addField("director", "Director (comma-separated)", record.director.join(", "));
+  if (configuredFields.writer.enabled) addField("writer", "Writer (comma-separated)", record.writer.join(", "));
+  if (configuredFields.duration.enabled) addField("duration", "Duration (minutes)", record.duration == null ? "" : String(record.duration));
+  if (configuredFields.studio.enabled) addField("studio", "Studio (comma-separated)", record.studio.join(", "));
+  if (configuredFields.actors.enabled) addField("actors", "Starring (comma-separated)", record.actors.join(", "));
 
   const watchedWrap = preview.createDiv({ cls: "biblioteka-preview-field" });
   watchedWrap.createEl("label", { text: "Watch status" });
