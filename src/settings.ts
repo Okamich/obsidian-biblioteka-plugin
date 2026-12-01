@@ -42,7 +42,7 @@ export const SERIES_FIELD_DEFAULTS: Record<SeriesField, MovieFieldSetting> = {
   seriesFormat: { enabled: true, property: "seriesFormat" },
   specialsCount: { enabled: true, property: "specialsCount" },
   network: { enabled: true, property: "network" },
-  streamingPlatforms: { enabled: true, property: "streamingPlatforms" },
+  streamingPlatforms: { enabled: false, property: "streamingPlatforms" },
   creators: { enabled: true, property: "creators" },
   productionCompanies: { enabled: true, property: "productionCompanies" },
   originalLanguage: { enabled: true, property: "originalLanguage" },
