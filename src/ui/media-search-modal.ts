@@ -158,7 +158,8 @@ export class MediaSearchModal extends Modal {
         id: item.id,
         title: item.title,
         year: item.year,
-        mediaType: item.type === "TV series" ? "series" as const : "movie" as const,
+        mediaType: item.type === "TV series" ? "series" as const : item.type === "TV show" ? "tv_show" as const : "movie" as const,
+        originalTitle: item.kinopoiskItem?.nameOriginal || item.kinopoiskItem?.nameEn || item.tmdbItem?.original_title,
       };
       const failures: string[] = [];
       const record = await resolveMovieRecord(
