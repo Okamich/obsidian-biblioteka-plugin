@@ -87,7 +87,7 @@ export async function searchMedia(
           if (kind === "movie" && item.Type !== "movie") continue;
           if (kind === "series" && item.Type !== "series") continue;
           if (settings.sfwFilter && isExplicitAdultContent({ filmId: 0, nameRu: item.Title })) continue;
-          const year = Number(item.Year.match(/\\d{4}/)?.[0] ?? 0);
+          const year = Number(item.Year.match(/\d{4}/)?.[0] ?? 0);
           items.push({
             source: "omdb",
             id: item.imdbID,
@@ -155,10 +155,10 @@ function isExplicitAdultContent(item: KinopoiskSearchItem): boolean {
   // Kinopoisk does not consistently expose a dedicated "erotica" genre.
   // Check titles, descriptions and any genre labels that are available.
   const explicitTerms =
-    /(?:^|[^\\p{L}\\p{N}])(?:порно(?:граф\\p{L}*)?|эротик\\p{L}*|нимфоман\\p{L}*|для\\s+взрослых|xxx|хентай|hentai|porn(?:ography)?|erotic\\p{L}*|nymphomaniac|nymphomania|sexploitation|softcore|hardcore|adult\\s+(?:film|content))(?:$|[^\\p{L}\\p{N}])/iu;
+    /(?:^|[^\p{L}\p{N}])(?:порно(?:граф\p{L}*)?|эротик\p{L}*|нимфоман\p{L}*|для\s+взрослых|xxx|хентай|hentai|porn(?:ography)?|erotic\p{L}*|nymphomaniac|nymphomania|sexploitation|softcore|hardcore|adult\s+(?:film|content))(?:$|[^\p{L}\p{N}])/iu;
 
   const explicitPhrases =
-    /(?:откровенн\\p{L}*\\s+(?:сексуальн\\p{L}*\\s+)?сцен\\p{L}*|сцен\\p{L}*\\s+(?:откровенного\\s+)?секс\\p{L}*|explicit\\s+(?:sexual\\s+)?content|graphic\\s+sex(?:ual)?)/iu;
+    /(?:откровенн\p{L}*\s+(?:сексуальн\p{L}*\s+)?сцен\p{L}*|сцен\p{L}*\s+(?:откровенного\s+)?секс\p{L}*|explicit\s+(?:sexual\s+)?content|graphic\s+sex(?:ual)?)/iu;
 
   return explicitTerms.test(metadata) || explicitPhrases.test(metadata);
 }
