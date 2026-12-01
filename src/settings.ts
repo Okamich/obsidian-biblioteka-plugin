@@ -30,6 +30,8 @@ export const MOVIE_FIELD_ORDER: MovieField[] = [
 
 export const SERIES_FIELD_DEFAULTS: Record<SeriesField, MovieFieldSetting> = {
   ...MOVIE_FIELD_DEFAULTS,
+  duration: { enabled: false, property: "duration" },
+  studio: { enabled: false, property: "studio" },
   seasonsCount: { enabled: true, property: "seasonsCount" },
   episodesCount: { enabled: true, property: "episodesCount" },
   episodeRuntime: { enabled: true, property: "episodeRuntime" },
