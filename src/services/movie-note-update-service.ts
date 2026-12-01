@@ -111,7 +111,7 @@ export async function updateExistingMovieNote(
     }
     const existingTags = Array.isArray(fm.tags) ? fm.tags as string[] : typeof fm.tags === "string" ? [fm.tags] : [];
     fm.tags = [...new Set([...existingTags, ...tags, "Biblioteka"])];
-    if (posterReference && fm.poster !== posterReference) {
+    if (!fm.poster && posterReference) {
       previousPosterReference = typeof fm.poster === "string" ? fm.poster : "";
       fm.poster = posterReference;
       posterWasAttached = true;
