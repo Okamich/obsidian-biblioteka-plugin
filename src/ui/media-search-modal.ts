@@ -282,9 +282,9 @@ export class MediaSearchModal extends Modal {
   }
 }
 
-function getEnabledMovieFields(settings: BibliotekaSettings, series = false): MovieField[] {
-  const fields = series ? settings.seriesFields : settings.movieFields;
-  return MOVIE_FIELD_ORDER.filter((field) => fields[field]?.enabled !== false);
+function getEnabledMovieFields(settings: BibliotekaSettings, series = false): SeriesField[] {
+  if (series) return SERIES_FIELD_ORDER.filter((field) => settings.seriesFields[field]?.enabled !== false);
+  return MOVIE_FIELD_ORDER.filter((field) => settings.movieFields[field]?.enabled !== false);
 }
 
 function getErrorMessage(error: unknown): string {
