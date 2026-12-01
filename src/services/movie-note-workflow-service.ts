@@ -19,15 +19,18 @@ export async function findMovieNoteDuplicates(
   record: MovieRecord,
   values: MovieNoteValues,
 ): Promise<DuplicateMatch[]> {
+  const isSeries = record.type === "series";
+  const fields = isSeries ? settings.seriesFields : settings.movieFields;
+  const folder = isSeries ? settings.seriesFolder : settings.moviesFolder;
   return findDuplicateNotes(
     app,
-    settings.moviesFolder,
+    folder,
     { ...record.sourceIds },
     values.title ?? "",
     Number(values.year) || 0,
     record.type,
-    getMovieFieldProperty(settings, "title"),
-    getMovieFieldProperty(settings, "year"),
+    getMovieFieldProperty(fields, "title"),
+    getMovieFieldProperty(fields, "year"),
   );
 }
 
@@ -39,13 +42,16 @@ export async function updateMovieNoteFromPreview(
   settings: BibliotekaSettings,
   posterUrl: string,
 ): Promise<void> {
+  const isSeries = record.type === "series";
+  const fields = isSeries ? settings.seriesFields : settings.movieFields;
+  const folder = isSeries ? settings.seriesFolder : settings.moviesFolder;
   await updateExistingMovieNote(
     app,
     file,
     record,
     values,
-    settings.movieFields,
-    settings.moviesFolder,
+    fields,
+    folder,
     posterUrl,
     settings.posterStorageMode === "remote" ? "remote" : "local",
     settings.posterFolder || "_posters",
@@ -59,15 +65,16 @@ export async function createMovieNoteFromPreview(
   posterUrl: string,
   settings: BibliotekaSettings,
 ): Promise<{ file: TFile; notePath: string }> {
+  const isSeries = record.type === "series";
   return createMovieNote(app, record, values, posterUrl, {
-    moviesFolder: settings.moviesFolder,
-    fileNameTemplate: settings.movieFileNameTemplate,
-    movieFields: settings.movieFields,
+    moviesFolder: isSeries ? settings.seriesFolder : settings.moviesFolder,
+    fileNameTemplate: isSeries ? settings.seriesFileNameTemplate : settings.movieFileNameTemplate,
+    movieFields: isSeries ? settings.seriesFields : settings.movieFields,
     posterStorageMode: settings.posterStorageMode === "remote" ? "remote" : "local",
     posterFolder: settings.posterFolder || "_posters",
   });
 }
 
-function getMovieFieldProperty(settings: BibliotekaSettings, field: MovieField): string {
-  return settings.movieFields[field]?.property.trim() || MOVIE_FIELD_DEFAULTS[field].property;
+function getMovieFieldProperty(fields: BibliotekaSettings["movieFields"], field: MovieField): string {
+  return fields[field]?.property.trim() || MOVIE_FIELD_DEFAULTS[field].property;
 }
