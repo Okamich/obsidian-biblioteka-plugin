@@ -4,7 +4,7 @@ import { refreshRatings } from "./services/rating-service";
 import { registerPosterCleanup } from "./services/poster-cleanup-service";
 import { MediaSearchModal } from "./ui/media-search-modal";
 import { getEnabledProviderIds } from "./services/media-search-service";
-import { DEFAULT_SETTINGS, BibliotekaSettings, normalizeMovieFieldSettings } from "./settings";
+import { DEFAULT_SETTINGS, BibliotekaSettings, normalizeMovieFieldSettings, normalizeSeriesFieldSettings } from "./settings";
 import { BibliotekaSettingTab } from "./ui/settings-tab";
 
 export default class BibliotekaPlugin extends Plugin {
@@ -48,7 +48,7 @@ export default class BibliotekaPlugin extends Plugin {
       ...(saved?.enabledProviders ?? {}),
     };
     this.settings.movieFields = normalizeMovieFieldSettings(saved?.movieFields);
-    this.settings.seriesFields = normalizeMovieFieldSettings(saved?.seriesFields);
+    this.settings.seriesFields = normalizeSeriesFieldSettings(saved?.seriesFields);
     this.settings.seriesEnabledProviders = {
       ...DEFAULT_SETTINGS.seriesEnabledProviders,
       ...(saved?.seriesEnabledProviders ?? {}),

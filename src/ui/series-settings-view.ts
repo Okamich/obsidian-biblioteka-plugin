@@ -2,10 +2,10 @@ import { App, Notice, Setting, SettingGroup } from "obsidian";
 import { MovieProviderId } from "../models/movie";
 import {
   BibliotekaSettings,
-  getMovieFieldPropertyError,
-  MOVIE_FIELD_DEFAULTS,
-  MOVIE_FIELD_LABELS,
-  MOVIE_FIELD_ORDER,
+  getSeriesFieldPropertyError,
+  SERIES_FIELD_DEFAULTS,
+  SERIES_FIELD_LABELS,
+  SERIES_FIELD_ORDER,
 } from "../settings";
 import { FolderSuggest } from "./folder-suggest";
 import type { SettingsPlugin } from "./movie-settings-view";
@@ -117,16 +117,16 @@ export function renderSeriesSettings(containerEl: HTMLElement, app: App, plugin:
     cls: "biblioteka-muted",
   });
   const metadataGroup = new SettingGroup(fieldsContent);
-  for (const field of MOVIE_FIELD_ORDER) {
+  for (const field of SERIES_FIELD_ORDER) {
     const fieldSetting = plugin.settings.seriesFields[field];
     new Setting(metadataGroup.listEl)
-      .setName(MOVIE_FIELD_LABELS[field])
+      .setName(SERIES_FIELD_LABELS[field])
       .addText((text) => text
-        .setPlaceholder(MOVIE_FIELD_DEFAULTS[field].property)
+        .setPlaceholder(SERIES_FIELD_DEFAULTS[field].property)
         .setValue(fieldSetting.property)
         .onChange(async (value) => {
           const candidate = value.trim();
-          const error = getMovieFieldPropertyError(field, candidate, plugin.settings.seriesFields);
+          const error = getSeriesFieldPropertyError(field, candidate, plugin.settings.seriesFields);
           if (error) {
             new Notice(error);
             text.setValue(fieldSetting.property);

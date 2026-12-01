@@ -1,5 +1,6 @@
 import { App, Notice, TFile } from "obsidian";
-import { MovieField, MovieRecord, MovieProviderId, mergeMovieRatings } from "../models/movie";
+import { MovieField, MovieRecord, MovieProviderId, SeriesField, mergeMovieRatings } from "../models/movie";
+import { SERIES_FIELD_ORDER, SERIES_FIELD_DEFAULTS } from "../settings";
 import { renderRatingsTable } from "./ratings-renderer";
 import { saveRemoteImage } from "./note-file-service";
 import { shouldApplyPoster } from "./poster-utils";
@@ -33,7 +34,7 @@ export async function updateExistingMovieNote(
   file: TFile,
   record: MovieRecord,
   fields: MovieFields,
-  movieFields: Record<MovieField, MovieFieldSetting>,
+  movieFields: Record<string, MovieFieldSetting>,
   moviesFolder: string,
   posterUrl: string,
   posterStorageMode: PosterStorageMode,
@@ -53,24 +54,40 @@ export async function updateExistingMovieNote(
     source_ids: sourceIds,
     sources: Object.keys(sourceIds).map((id) => getProviderDisplayName(id as MovieProviderId)),
   };
-  const fieldValues: Record<MovieField, unknown> = {
-    title: read("title"),
-    originalTitle: read("originalTitle"),
+  const fieldValues: Record<string, unknown> = {
+    title: read("title"), originalTitle: read("originalTitle"),
     year: Number(read("year")) || undefined,
-    genres: splitList(read("genres")),
-    countries: splitList(read("countries")),
-    plot: read("plot"),
-    director: splitList(read("director")),
-    writer: splitList(read("writer")),
+    genres: splitList(read("genres")), countries: splitList(read("countries")),
+    plot: read("plot"), director: splitList(read("director")), writer: splitList(read("writer")),
     duration: read("duration") === "" ? undefined : Number(read("duration")),
-    studio: splitList(read("studio")),
-    actors: splitList(read("actors")),
+    studio: splitList(read("studio")), actors: splitList(read("actors")),
   };
-  for (const field of MOVIE_FIELD_ORDER) {
+  const fieldOrder: string[] = record.type === "series" ? SERIES_FIELD_ORDER : MOVIE_FIELD_ORDER;
+  if (record.type === "series") {
+    const numberOrUndefined = (key: string): number | undefined => read(key) === "" ? undefined : (Number.isFinite(Number(read(key))) ? Number(read(key)) : undefined);
+    fieldValues.seasonsCount = numberOrUndefined("seasonsCount");
+    fieldValues.episodesCount = numberOrUndefined("episodesCount");
+    fieldValues.episodeRuntime = splitList(read("episodeRuntime")).map(Number).filter((value) => Number.isFinite(value) && value > 0);
+    fieldValues.firstAirDate = read("firstAirDate");
+    fieldValues.lastAirDate = read("lastAirDate");
+    fieldValues.startYear = numberOrUndefined("startYear");
+    fieldValues.endYear = numberOrUndefined("endYear");
+    fieldValues.seriesStatus = read("seriesStatus");
+    fieldValues.isCompleted = read("isCompleted") === "" ? undefined : read("isCompleted") === "true";
+    fieldValues.seriesFormat = read("seriesFormat");
+    fieldValues.specialsCount = numberOrUndefined("specialsCount");
+    fieldValues.network = splitList(read("network"));
+    fieldValues.streamingPlatforms = splitList(read("streamingPlatforms"));
+    fieldValues.creators = splitList(read("creators"));
+    fieldValues.productionCompanies = splitList(read("productionCompanies"));
+    fieldValues.originalLanguage = read("originalLanguage");
+  }
+  for (const field of fieldOrder) {
     const setting = movieFields[field];
-    if (setting.enabled && fields[field]) {
-      candidate[setting.property.trim() || MOVIE_FIELD_DEFAULTS[field]] = fieldValues[field];
-    }
+    const fallback = record.type === "series"
+      ? SERIES_FIELD_DEFAULTS[field as SeriesField].property
+      : MOVIE_FIELD_DEFAULTS[field as MovieField];
+    if (setting?.enabled && fields[field]) candidate[setting.property.trim() || fallback] = fieldValues[field];
   }
 
   let posterReference = "";

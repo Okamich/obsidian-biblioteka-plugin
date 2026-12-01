@@ -1,5 +1,7 @@
 import { MovieRecord } from "../models/movie";
 import type { BibliotekaSettings } from "../settings";
+import { SERIES_FIELD_LABELS } from "../settings";
+import type { SeriesField } from "../models/movie";
 
 export type MoviePreviewFields = Record<
   string,
@@ -82,9 +84,39 @@ export function renderMoviePreview(
   if (configuredFields.plot.enabled) addField("plot", "Plot", record.plot, true);
   if (configuredFields.director.enabled) addField("director", "Director (comma-separated)", record.director.join(", "));
   if (configuredFields.writer.enabled) addField("writer", "Writer (comma-separated)", record.writer.join(", "));
-  if (configuredFields.duration.enabled) addField("duration", "Duration (minutes)", record.duration == null ? "" : String(record.duration));
+  if (record.type !== "series" && configuredFields.duration.enabled) addField("duration", "Duration (minutes)", record.duration == null ? "" : String(record.duration));
   if (configuredFields.studio.enabled) addField("studio", "Studio (comma-separated)", record.studio.join(", "));
   if (configuredFields.actors.enabled) addField("actors", "Starring (comma-separated)", record.actors.join(", "));
+  if (record.type === "series") {
+    const addSeriesField = (key: SeriesField, value: string): void => {
+      if (settings.seriesFields[key]?.enabled) addField(key, SERIES_FIELD_LABELS[key], value);
+    };
+    addSeriesField("seasonsCount", record.seasonsCount == null ? "" : String(record.seasonsCount));
+    addSeriesField("episodesCount", record.episodesCount == null ? "" : String(record.episodesCount));
+    addSeriesField("episodeRuntime", record.episodeRuntime.join(", "));
+    addSeriesField("firstAirDate", record.firstAirDate);
+    addSeriesField("lastAirDate", record.lastAirDate);
+    addSeriesField("startYear", record.startYear == null ? "" : String(record.startYear));
+    addSeriesField("endYear", record.endYear == null ? "" : String(record.endYear));
+    addSeriesField("seriesStatus", record.seriesStatus);
+    addSeriesField("seriesFormat", record.seriesFormat);
+    addSeriesField("specialsCount", record.specialsCount == null ? "" : String(record.specialsCount));
+    addSeriesField("network", record.network.join(", "));
+    addSeriesField("streamingPlatforms", record.streamingPlatforms.join(", "));
+    addSeriesField("creators", record.creators.join(", "));
+    addSeriesField("productionCompanies", record.productionCompanies.join(", "));
+    addSeriesField("originalLanguage", record.originalLanguage);
+    if (settings.seriesFields.isCompleted?.enabled) {
+      const field = preview.createDiv({ cls: "biblioteka-preview-field" });
+      field.createEl("label", { text: SERIES_FIELD_LABELS.isCompleted });
+      const select = field.createEl("select", { cls: "biblioteka-preview-input" });
+      select.createEl("option", { text: "Unknown", attr: { value: "" } });
+      select.createEl("option", { text: "Yes", attr: { value: "true" } });
+      select.createEl("option", { text: "No", attr: { value: "false" } });
+      select.value = record.isCompleted == null ? "" : String(record.isCompleted);
+      fields.isCompleted = select;
+    }
+  }
 
   const watchedWrap = preview.createDiv({ cls: "biblioteka-preview-field" });
   watchedWrap.createEl("label", { text: "Watch status" });
