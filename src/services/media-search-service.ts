@@ -189,7 +189,7 @@ function formatMediaType(type?: string): string {
     case "MINI_SERIES":
       return "TV series";
     case "TV_SHOW":
-      return "TV show";
+      return "TV series";
     default:
       return type ?? "";
   }
