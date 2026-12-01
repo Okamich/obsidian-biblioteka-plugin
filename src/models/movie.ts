@@ -15,6 +15,13 @@ export type MovieField =
   | "studio"
   | "actors";
 
+export type SeriesField = MovieField
+  | "seasonsCount" | "episodesCount" | "episodeRuntime"
+  | "firstAirDate" | "lastAirDate" | "startYear" | "endYear"
+  | "seriesStatus" | "isCompleted" | "seriesFormat" | "specialsCount"
+  | "network" | "streamingPlatforms" | "creators" | "productionCompanies"
+  | "originalLanguage";
+
 export interface MovieRating {
   source: string;
   value: number;
@@ -44,12 +51,28 @@ export interface MovieRecord {
   duration: number | null;
   studio: string[];
   actors: string[];
+  seasonsCount: number | null;
+  episodesCount: number | null;
+  episodeRuntime: number[];
+  firstAirDate: string;
+  lastAirDate: string;
+  startYear: number | null;
+  endYear: number | null;
+  seriesStatus: string;
+  isCompleted: boolean | null;
+  seriesFormat: string;
+  specialsCount: number | null;
+  network: string[];
+  streamingPlatforms: string[];
+  creators: string[];
+  productionCompanies: string[];
+  originalLanguage: string;
   poster: string;
   posterCandidates: PosterCandidate[];
   ratings: MovieRating[];
   sourceIds: Partial<Record<MovieProviderId, string>>;
   externalIds: { imdb?: string };
-  fieldSources: Partial<Record<MovieField | "poster", MovieProviderId>>;
+  fieldSources: Partial<Record<SeriesField | "poster", MovieProviderId>>;
   watched: "" | "Просмотрен" | "Собираюсь посмотреть";
   lastWatched: string;
   personalRating: number | null;
@@ -71,6 +94,22 @@ export function createEmptyMovieRecord(type: MovieRecord["type"] = "movie"): Mov
     duration: null,
     studio: [],
     actors: [],
+    seasonsCount: null,
+    episodesCount: null,
+    episodeRuntime: [],
+    firstAirDate: "",
+    lastAirDate: "",
+    startYear: null,
+    endYear: null,
+    seriesStatus: "",
+    isCompleted: null,
+    seriesFormat: "",
+    specialsCount: null,
+    network: [],
+    streamingPlatforms: [],
+    creators: [],
+    productionCompanies: [],
+    originalLanguage: "",
     poster: "",
     posterCandidates: [],
     ratings: [],
@@ -143,9 +182,15 @@ export function mergeMovieRecord(
   target: MovieRecord,
   incoming: Partial<MovieRecord>,
   provider: MovieProviderId,
-  enabledFields?: MovieField[],
+  enabledFields?: SeriesField[],
 ): MovieRecord {
-  const fields: MovieField[] = [
+  const fields: SeriesField[] = target.type === "series" ? [
+    "title", "originalTitle", "year", "genres", "countries", "plot",
+    "director", "writer", "duration", "studio", "actors",
+    "seasonsCount", "episodesCount", "episodeRuntime", "firstAirDate", "lastAirDate",
+    "startYear", "endYear", "seriesStatus", "isCompleted", "seriesFormat", "specialsCount",
+    "network", "streamingPlatforms", "creators", "productionCompanies", "originalLanguage",
+  ] : [
     "title", "originalTitle", "year", "genres", "countries", "plot",
     "director", "writer", "duration", "studio", "actors",
   ];
