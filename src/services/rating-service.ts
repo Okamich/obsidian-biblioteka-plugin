@@ -1,7 +1,6 @@
 import { App, Notice } from "obsidian";
 import { MovieField, MovieProviderId, mergeMovieRatings } from "../models/movie";
 import { resolveMovieRecord } from "../providers/movie-resolver";
-import { normalizeMediaType } from "./duplicate-service";
 import { renderRatingsTable } from "./ratings-renderer";
 import { isRatingRefreshTarget } from "./rating-refresh-target";
 import { normalizeRatingMediaType } from "./rating-media-type";
