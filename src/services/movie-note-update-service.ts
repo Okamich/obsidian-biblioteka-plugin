@@ -75,8 +75,11 @@ export async function updateExistingMovieNote(
 
   let posterReference = "";
   let previousPosterReference = "";
+  const existingPoster = app.metadataCache.getFileCache(file)?.frontmatter?.poster;
   const incomingPoster = posterUrl.trim() || record.poster;
-  if (shouldApplyPoster(incomingPoster)) {
+  // Update means filling missing metadata, not replacing a poster the user already has.
+  // Check before downloading so we do not leave an unused image in the vault.
+  if (!existingPoster && shouldApplyPoster(incomingPoster)) {
     if (posterStorageMode === "remote") {
       posterReference = incomingPoster;
     } else {
