@@ -1,5 +1,5 @@
 import { App, Modal, Notice, Plugin } from "obsidian";
-import { MovieField, MovieRecord } from "../models/movie";
+import { SeriesField, MovieRecord } from "../models/movie";
 import { resolveMovieRecord } from "../providers/movie-resolver";
 import { DuplicateWarningModal } from "./duplicate-warning-modal";
 import { renderMoviePreview } from "./movie-preview-view";
@@ -10,7 +10,7 @@ import {
   findMovieNoteDuplicates,
   updateMovieNoteFromPreview,
 } from "../services/movie-note-workflow-service";
-import { BibliotekaSettings, MOVIE_FIELD_DEFAULTS, MOVIE_FIELD_ORDER } from "../settings";
+import { BibliotekaSettings, MOVIE_FIELD_ORDER, SERIES_FIELD_ORDER } from "../settings";
 import type { MediaKind } from "../providers/kinopoisk";
 import { searchMedia } from "../services/media-search-service";
 import type { UnifiedSearchResult } from "../services/media-search-service";
@@ -159,7 +159,7 @@ export class MediaSearchModal extends Modal {
         title: item.title,
         year: item.year,
         mediaType: item.type === "TV series" || item.type === "TV show" ? "series" as const : "movie" as const,
-        originalTitle: item.kinopoiskItem?.nameOriginal || item.kinopoiskItem?.nameEn || item.tmdbItem?.original_title,
+        originalTitle: item.kinopoiskItem?.nameOriginal || item.kinopoiskItem?.nameEn || item.tmdbItem?.original_title || item.tmdbSeriesItem?.original_name,
       };
       const failures: string[] = [];
       const record = await resolveMovieRecord(
