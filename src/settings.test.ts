@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   getMovieFieldPropertyError,
   normalizeMovieFieldSettings,
+  normalizeSeriesFieldSettings,
 } from "./settings";
 
 describe("movie field property settings", () => {
@@ -34,5 +35,26 @@ describe("movie field property settings", () => {
     expect(normalized.title).toEqual({ enabled: true, property: "title" });
     expect(normalized.genres.property).toBe("genres");
     expect(normalized.plot).toEqual({ enabled: false, property: "customPlot" });
+  });
+});
+
+describe("series field settings", () => {
+  it("initializes the extended series field catalog independently", () => {
+    const normalized = normalizeSeriesFieldSettings();
+    expect(normalized.seasonsCount).toEqual({ enabled: true, property: "seasonsCount" });
+    expect(normalized.episodeRuntime).toEqual({ enabled: true, property: "episodeRuntime" });
+    expect(normalized.streamingPlatforms.enabled).toBe(false);
+    expect(normalized.duration.enabled).toBe(false);
+  });
+
+  it("repairs duplicate series properties while preserving custom names", () => {
+    const normalized = normalizeSeriesFieldSettings({
+      seasonsCount: { property: "episodesCount" },
+      episodesCount: { property: "totalEpisodes" },
+      creators: { property: "showCreators" },
+    });
+    expect(normalized.seasonsCount.property).toBe("seasonsCount");
+    expect(normalized.episodesCount.property).toBe("totalEpisodes");
+    expect(normalized.creators.property).toBe("showCreators");
   });
 });
