@@ -100,6 +100,37 @@ describe("movie resolver TMDB identity fallback", () => {
     expect(result.sourceIds.tmdb).toBeUndefined();
   });
 
+  it("matches TMDB by original title discovered from the selected provider", async () => {
+    mocks.findByExternalId.mockResolvedValue({ movie_results: [] });
+    mocks.searchTMDB.mockImplementation(async (query: string) => ({
+      results: query === "Матрица"
+        ? [{ id: 603, title: "Матрица", original_title: "The Matrix", release_date: "1999-03-30" }]
+        : [],
+    }));
+
+    const result = await resolveMovieRecord(
+      { source: "kinopoisk", id: "301", title: "Матрица", originalTitle: "The Matrix", year: 1999, mediaType: "movie" },
+      ["kinopoisk", "omdb", "tmdb"],
+      { kinopoisk: "kp-key", omdb: "omdb-key", tmdb: "tmdb-key" },
+    );
+
+    expect(mocks.searchTMDB).toHaveBeenCalledWith("Матрица");
+    expect(mocks.searchTMDB).toHaveBeenCalledWith("The Matrix");
+    expect(mocks.fetchTMDBRecord).toHaveBeenCalledWith(expect.anything(), 603, undefined);
+    expect(result.sourceIds.tmdb).toBe("603");
+  });
+
+  it("preserves TV_SHOW as a distinct media type", async () => {
+    const result = await resolveMovieRecord(
+      { source: "kinopoisk", id: "777", title: "Test show", year: 2020, mediaType: "tv_show" },
+      ["kinopoisk"],
+      { kinopoisk: "kp-key", omdb: "", tmdb: "" },
+    );
+
+    expect(result.type).toBe("tv_show");
+    expect(result.sourceIds.kinopoisk).toBe("777");
+  });
+
   it("does not use a title-search result with a different year", async () => {
     mocks.findByExternalId.mockResolvedValue({ movie_results: [] });
     mocks.searchTMDB.mockResolvedValue({
