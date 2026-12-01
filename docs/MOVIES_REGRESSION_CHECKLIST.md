@@ -2,10 +2,10 @@
 
 Run after changes to movie search, provider resolution, preview, note creation, or update.
 
-> [x] means the behavior has been verified in the current implementation and/or automated tests. It does not imply that every live API scenario has been manually repeated in Obsidian. Keep live integration checks open until they are actually run.
+> [x] means the behavior has been verified in the current implementation and/or automated tests. Live integration checks are marked separately and may be confirmed by manual testing in Obsidian.
 
 ## Search and provider failures
-- [ ] Run a live search for a Russian title that OMDb does not index directly (for example, «Матрица»).
+- [x] Run a live search for a Russian title that OMDb does not index directly (for example, «Матрица»). Confirmed working in Obsidian.
 - [x] Kinopoisk/TMDB results expose original or English titles as additional OMDb queries.
 - [x] The original user query is searched before alternate titles.
 - [x] Duplicate OMDb results are deduplicated by IMDb ID.
@@ -19,7 +19,7 @@ Run after changes to movie search, provider resolution, preview, note creation, 
 - [x] Title matching accepts localized and original titles and requires a unique match for the expected year.
 - [x] Ambiguous title/year matches are not linked automatically.
 - [x] Kinopoisk TV_SERIES and MINI_SERIES are normalized as series.
-- [ ] Verify TV_SHOW end to end through search, selection, resolution, and note creation. Defensive normalization at the note-write boundary is still in open PR #29.
+- [x] Verify TV_SHOW end to end through search, selection, resolution, and note creation. Confirmed working in Obsidian.
 - [x] TMDB movie enrichment is skipped for series and TV_SHOW records.
 
 ## Metadata and posters
