@@ -1,6 +1,6 @@
 import { KinopoiskProvider, KinopoiskSearchItem, MediaKind } from "../providers/kinopoisk";
 import { OMDbProvider, OMDbSearchItem } from "../providers/omdb";
-import { TMDBProvider, TMDBSearchItem } from "../providers/tmdb";
+import { TMDBProvider, TMDBSearchItem, TMDBSeriesSearchItem } from "../providers/tmdb";
 import { MovieProviderId } from "../models/movie";
 import { BibliotekaSettings } from "../settings";
 import { isOmdbTooManyResultsError } from "./omdb-errors";
@@ -15,7 +15,7 @@ export interface UnifiedSearchResult {
   rating?: string | number;
   kinopoiskItem?: KinopoiskSearchItem;
   omdbItem?: OMDbSearchItem;
-  tmdbItem?: TMDBSearchItem;
+  tmdbItem?: TMDBSearchItem;\n  tmdbSeriesItem?: TMDBSeriesSearchItem;
 }
 
 export interface MediaSearchResponse {
@@ -99,22 +99,30 @@ export async function searchMedia(
           });
         }
       } else {
-        if (kind === "series") continue;
         const key = settings.tmdbApiKey.trim();
         if (!key) { failures.push("TMDB: API key missing"); continue; }
-        const response = await new TMDBProvider(key).search(query);
-        for (const item of response.results ?? []) {
-          if (settings.sfwFilter && isExplicitAdultContent({ filmId: 0, nameRu: item.title })) continue;
-          items.push({
-            source: "tmdb",
-            id: String(item.id),
-            title: item.title || item.original_title || "Untitled",
-            year: Number(item.release_date?.slice(0, 4) ?? 0),
-            type: "Movie",
-            posterUrl: new TMDBProvider(key).posterUrl(item.poster_path),
-            rating: item.vote_average,
-            tmdbItem: item,
-          });
+        const provider = new TMDBProvider(key);
+        if (kind !== "series") {
+          const response = await provider.search(query);
+          for (const item of response.results ?? []) {
+            if (settings.sfwFilter && isExplicitAdultContent({ filmId: 0, nameRu: item.title })) continue;
+            items.push({
+              source: "tmdb", id: String(item.id), title: item.title || item.original_title || "Untitled",
+              year: Number(item.release_date?.slice(0, 4) ?? 0), type: "Movie",
+              posterUrl: provider.posterUrl(item.poster_path), rating: item.vote_average, tmdbItem: item,
+            });
+          }
+        }
+        if (kind !== "movie") {
+          const response = await provider.searchSeries(query);
+          for (const item of response.results ?? []) {
+            if (settings.sfwFilter && isExplicitAdultContent({ filmId: 0, nameRu: item.name })) continue;
+            items.push({
+              source: "tmdb", id: String(item.id), title: item.name || item.original_name || "Untitled",
+              year: Number(item.first_air_date?.slice(0, 4) ?? 0), type: "TV series",
+              posterUrl: provider.posterUrl(item.poster_path), rating: item.vote_average, tmdbSeriesItem: item,
+            });
+          }
         }
       }
     } catch (error) {
