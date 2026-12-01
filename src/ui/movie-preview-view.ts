@@ -1,7 +1,7 @@
 import { MovieRecord } from "../models/movie";
 import type { BibliotekaSettings } from "../settings";
 import { SERIES_FIELD_LABELS } from "../settings";
-import { SeriesField } from "../models/movie";
+import type { SeriesField } from "../models/movie";
 
 export type MoviePreviewFields = Record<
   string,
