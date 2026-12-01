@@ -73,7 +73,7 @@ async function loadOMDb(
   provider: OMDbProvider,
   selection: MovieSearchSelection,
   record: MovieRecord,
-  enabledFields?: MovieField[],
+  enabledFields?: SeriesField[],
 ): Promise<MovieRecord | undefined> {
   if (selection.source === "omdb") return fetchOMDbRecord(provider, selection.id, enabledFields);
   const imdbId = record.externalIds.imdb;
