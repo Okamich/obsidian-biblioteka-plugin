@@ -98,7 +98,7 @@ async function searchTMDBByTitle(
   provider: TMDBProvider,
   selection: MovieSearchSelection,
   record: MovieRecord,
-  enabledFields?: MovieField[],
+  enabledFields?: SeriesField[],
 ): Promise<MovieRecord | undefined> {
   const titles = getSearchTitles(selection, record);
   const found = new Map<number, TMDBSearchItem>();
@@ -163,9 +163,9 @@ async function loadTMDB(
   provider: TMDBProvider,
   selection: MovieSearchSelection,
   record: MovieRecord,
-  enabledFields?: MovieField[],
+  enabledFields?: SeriesField[],
 ): Promise<MovieRecord | undefined> {
-  if (selection.mediaType !== "movie") return undefined;
+  if (selection.mediaType === "series" || selection.mediaType === "tv_show") return loadTMDBSeries(provider, selection, record, enabledFields);
   if (selection.source === "tmdb") return fetchTMDBRecord(provider, Number(selection.id), enabledFields);
   const imdbId = selection.source === "omdb" ? selection.id : record.externalIds.imdb;
   if (imdbId) {
@@ -191,7 +191,7 @@ export async function resolveMovieRecord(
   order: MovieProviderId[],
   keys: MovieProviderKeys,
   onProviderError?: (provider: MovieProviderId, error: unknown) => void,
-  enabledFields?: MovieField[],
+  enabledFields?: SeriesField[],
 ): Promise<MovieRecord> {
   const record = createEmptyMovieRecord(selection.mediaType);
   let identityRecord: MovieRecord | undefined;
