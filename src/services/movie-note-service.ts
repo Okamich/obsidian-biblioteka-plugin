@@ -1,5 +1,5 @@
 import { App, Notice, TFile } from "obsidian";
-import { MovieField, MovieRecord, MovieProviderId } from "../models/movie";
+import { MovieField, MovieRecord, MovieProviderId, normalizeMediaType } from "../models/movie";
 import { createMarkdownFile, saveRemoteImage } from "./note-file-service";
 import { renderMovieNote } from "./movie-note-renderer";
 import type { PosterStorageMode } from "../settings";
@@ -71,7 +71,7 @@ export async function createMovieNote(
   const duration = Number(read("duration"));
   const personalRating = Number(read("personalRating"));
   const properties: Record<string, unknown> = {
-    type: record.type,
+    type: normalizeMediaType(record.type),
     sources: Object.keys(sourceIds).map((id) => getProviderDisplayName(id as MovieProviderId)),
     source_ids: sourceIds,
     tags,

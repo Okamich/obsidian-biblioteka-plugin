@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyMovieRecord, mergeMovieRecord } from "./movie";
+import { createEmptyMovieRecord, normalizeMediaType, mergeMovieRecord } from "./movie";
 
 describe("provider identity accumulation", () => {
+  it("normalizes legacy localized media type labels", () => {
+    expect(normalizeMediaType("Фильм")).toBe("movie");
+    expect(normalizeMediaType("Сериал")).toBe("series");
+    expect(normalizeMediaType("ТВ-шоу")).toBe("tv_show");
+    expect(normalizeMediaType("game")).toBe("game");
+  });
   it("uses a canonical machine-readable media type by default", () => {
     expect(createEmptyMovieRecord().type).toBe("movie");
     expect(createEmptyMovieRecord("series").type).toBe("series");
