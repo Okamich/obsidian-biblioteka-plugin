@@ -130,8 +130,18 @@ function getProviderApiKey(settings: BibliotekaSettings, providerId: MovieProvid
   return settings.tmdbApiKey.trim();
 }
 
-export function getEnabledProviderIds(settings: BibliotekaSettings): MovieProviderId[] {
-  return settings.providerOrder.filter((id) => settings.enabledProviders[id] && Boolean(getProviderApiKey(settings, id)));
+export function getEnabledProviderIds(settings: BibliotekaSettings, kind: MediaKind = "movie"): MovieProviderId[] {
+  if (kind === "all") {
+    const combined = [...settings.providerOrder, ...settings.seriesProviderOrder];
+    return [...new Set(combined)].filter((id) =>
+      (settings.enabledProviders[id] || settings.seriesEnabledProviders[id])
+      && Boolean(getProviderApiKey(settings, id)),
+    );
+  }
+  const isSeries = kind === "series";
+  const order = isSeries ? settings.seriesProviderOrder : settings.providerOrder;
+  const enabled = isSeries ? settings.seriesEnabledProviders : settings.enabledProviders;
+  return order.filter((id) => enabled[id] && Boolean(getProviderApiKey(settings, id)));
 }
 
 
