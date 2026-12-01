@@ -55,6 +55,7 @@ export function normalizeKinopoisk(
   details: KinopoiskDetails,
   staff: KinopoiskStaffItem[] = [],
   enabledFields?: SeriesField[],
+  seasons: KinopoiskSeason[] = [],
 ): MovieRecord {
   const kpType = (details.type ?? "").toUpperCase();
   const record = createEmptyMovieRecord(kpType.includes("TV") || kpType.includes("SERIES") ? "series" : "movie");
@@ -95,7 +96,7 @@ export function normalizeKinopoisk(
   return record;
 }
 
-export function normalizeOMDb(details: OMDbDetails, enabledFields?: MovieField[]): MovieRecord {
+export function normalizeOMDb(details: OMDbDetails, enabledFields?: SeriesField[]): MovieRecord {
   const record = createEmptyMovieRecord(details.Type === "series" ? "series" : "movie");
   if (fieldEnabled(enabledFields, "title")) record.title = clean(details.Title);
   // OMDb Title is not guaranteed to be the original title; do not populate originalTitle from it.
@@ -108,6 +109,17 @@ export function normalizeOMDb(details: OMDbDetails, enabledFields?: MovieField[]
   if (fieldEnabled(enabledFields, "writer")) record.writer = split(details.Writer);
   if (fieldEnabled(enabledFields, "actors")) record.actors = split(details.Actors);
   if (fieldEnabled(enabledFields, "duration")) record.duration = Number(details.Runtime?.match(/\d+/)?.[0] ?? 0) || null;
+  if (record.type === "series") {
+    const runtime = Number(details.Runtime?.match(/\d+/)?.[0] ?? 0) || null;
+    if (fieldEnabled(enabledFields, "episodeRuntime")) record.episodeRuntime = runtime ? [runtime] : [];
+    if (fieldEnabled(enabledFields, "seasonsCount")) record.seasonsCount = Number(details.totalSeasons) || null;
+    const years = (details.Year ?? "").match(/\d{4}/g) ?? [];
+    if (fieldEnabled(enabledFields, "startYear")) record.startYear = years[0] ? Number(years[0]) : null;
+    if (fieldEnabled(enabledFields, "endYear")) record.endYear = years.length > 1 ? Number(years[1]) : null;
+    if (fieldEnabled(enabledFields, "firstAirDate")) record.firstAirDate = clean(details.Released);
+    if (fieldEnabled(enabledFields, "originalLanguage")) record.originalLanguage = clean(details.Language);
+    if (fieldEnabled(enabledFields, "productionCompanies")) record.productionCompanies = split(details.Production);
+  }
   record.poster = clean(details.Poster);
   if (record.poster) record.posterCandidates.push({ source: "omdb", url: record.poster });
   record.ratings.push(...rating("IMDb", parseRating(details.imdbRating), parseVotes(details.imdbVotes),
@@ -220,8 +232,10 @@ function parseVotes(value?: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-export async function fetchKinopoiskRecord(provider: KinopoiskProvider, id: number, enabledFields?: MovieField[]): Promise<MovieRecord> {
+export async function fetchKinopoiskRecord(provider: KinopoiskProvider, id: number, enabledFields?: SeriesField[]): Promise<MovieRecord> {
   const details = await provider.getDetails(id);
+  let seasons: KinopoiskSeason[] = [];
+  if (/TV|SERIES/i.test(details.type ?? "")) { try { seasons = (await provider.getSeasons(id)).items ?? []; } catch { /* Season statistics are supplemental. */ } }
   let staff: KinopoiskStaffItem[] = [];
   const needsStaff = ["director", "writer", "actors"].some((field) => fieldEnabled(enabledFields, field as MovieField));
   if (needsStaff) {
@@ -230,11 +244,11 @@ export async function fetchKinopoiskRecord(provider: KinopoiskProvider, id: numb
   return normalizeKinopoisk(details, staff, enabledFields, seasons);
 }
 
-export async function fetchOMDbRecord(provider: OMDbProvider, id: string, enabledFields?: MovieField[]): Promise<MovieRecord> {
+export async function fetchOMDbRecord(provider: OMDbProvider, id: string, enabledFields?: SeriesField[]): Promise<MovieRecord> {
   return normalizeOMDb(await provider.getDetails(id), enabledFields);
 }
 
-export async function fetchTMDBRecord(provider: TMDBProvider, id: number, enabledFields?: MovieField[]): Promise<MovieRecord> {
+export async function fetchTMDBRecord(provider: TMDBProvider, id: number, enabledFields?: SeriesField[]): Promise<MovieRecord> {
   const needsCredits = ["director", "writer", "actors"].some((field) => fieldEnabled(enabledFields, field as MovieField));
   return normalizeTMDB(await provider.getDetails(id, needsCredits), provider, enabledFields);
 }
