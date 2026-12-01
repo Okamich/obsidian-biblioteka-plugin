@@ -201,7 +201,9 @@ export async function resolveMovieRecord(
     if (selectedKey) {
       if (selection.source === "kinopoisk") identityRecord = await fetchKinopoiskRecord(new KinopoiskProvider(selectedKey), Number(selection.id), enabledFields);
       else if (selection.source === "omdb") identityRecord = await fetchOMDbRecord(new OMDbProvider(selectedKey), selection.id, enabledFields);
-      else identityRecord = selection.mediaType === "movie"\n        ? await fetchTMDBRecord(new TMDBProvider(selectedKey), Number(selection.id), enabledFields)\n        : await fetchTMDBSeriesRecord(new TMDBProvider(selectedKey), Number(selection.id), enabledFields);
+      else identityRecord = selection.mediaType === "movie"
+        ? await fetchTMDBRecord(new TMDBProvider(selectedKey), Number(selection.id), enabledFields)
+        : await fetchTMDBSeriesRecord(new TMDBProvider(selectedKey), Number(selection.id), enabledFields);
     }
   } catch (error) {
     onProviderError?.(selection.source, error);
