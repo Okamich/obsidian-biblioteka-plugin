@@ -89,7 +89,7 @@ export function renderMoviePreview(
   if (configuredFields.actors.enabled) addField("actors", "Starring (comma-separated)", record.actors.join(", "));
   if (record.type === "series") {
     const addSeriesField = (key: SeriesField, value: string): void => {
-      if (configuredFields[key]?.enabled) addField(key, SERIES_FIELD_LABELS[key], value);
+      if (settings.seriesFields[key]?.enabled) addField(key, SERIES_FIELD_LABELS[key], value);
     };
     addSeriesField("seasonsCount", record.seasonsCount == null ? "" : String(record.seasonsCount));
     addSeriesField("episodesCount", record.episodesCount == null ? "" : String(record.episodesCount));
@@ -106,7 +106,7 @@ export function renderMoviePreview(
     addSeriesField("creators", record.creators.join(", "));
     addSeriesField("productionCompanies", record.productionCompanies.join(", "));
     addSeriesField("originalLanguage", record.originalLanguage);
-    if (configuredFields.isCompleted?.enabled) {
+    if (settings.seriesFields.isCompleted?.enabled) {
       const field = preview.createDiv({ cls: "biblioteka-preview-field" });
       field.createEl("label", { text: SERIES_FIELD_LABELS.isCompleted });
       const select = field.createEl("select", { cls: "biblioteka-preview-input" });
