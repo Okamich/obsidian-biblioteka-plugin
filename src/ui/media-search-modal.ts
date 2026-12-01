@@ -158,20 +158,22 @@ export class MediaSearchModal extends Modal {
         id: item.id,
         title: item.title,
         year: item.year,
-        mediaType: item.type === "TV series" ? "series" as const : item.type === "TV show" ? "tv_show" as const : "movie" as const,
+        mediaType: item.type === "TV series" || item.type === "TV show" ? "series" as const : "movie" as const,
         originalTitle: item.kinopoiskItem?.nameOriginal || item.kinopoiskItem?.nameEn || item.tmdbItem?.original_title,
       };
       const failures: string[] = [];
       const record = await resolveMovieRecord(
         selection,
-        this.plugin.settings.providerOrder.filter((id) => this.plugin.settings.enabledProviders[id]),
+        (selection.mediaType === "series"
+          ? this.plugin.settings.seriesProviderOrder.filter((id) => this.plugin.settings.seriesEnabledProviders[id])
+          : this.plugin.settings.providerOrder.filter((id) => this.plugin.settings.enabledProviders[id])),
         {
           kinopoisk: this.plugin.settings.kinopoiskApiKey,
           omdb: this.plugin.settings.omdbApiKey,
           tmdb: this.plugin.settings.tmdbApiKey,
         },
         (provider, error) => failures.push(`${provider}: ${getErrorMessage(error)}`),
-        getEnabledMovieFields(this.plugin.settings),
+        getEnabledMovieFields(this.plugin.settings, selection.mediaType === "series"),
       );
       if (!record.title) record.title = item.title;
       if (!record.year && item.year) record.year = item.year;
@@ -280,8 +282,9 @@ export class MediaSearchModal extends Modal {
   }
 }
 
-function getEnabledMovieFields(settings: BibliotekaSettings): MovieField[] {
-  return MOVIE_FIELD_ORDER.filter((field) => settings.movieFields[field]?.enabled !== false);
+function getEnabledMovieFields(settings: BibliotekaSettings, series = false): MovieField[] {
+  const fields = series ? settings.seriesFields : settings.movieFields;
+  return MOVIE_FIELD_ORDER.filter((field) => fields[field]?.enabled !== false);
 }
 
 function getErrorMessage(error: unknown): string {

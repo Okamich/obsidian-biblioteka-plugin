@@ -3,6 +3,7 @@ import { BibliotekaSettings } from "../settings";
 import { renderApiSettings } from "./api-settings-view";
 import { FolderSuggest } from "./folder-suggest";
 import { renderMovieSettings, SettingsPlugin } from "./movie-settings-view";
+import { renderSeriesSettings } from "./series-settings-view";
 
 export class BibliotekaSettingTab extends PluginSettingTab {
   plugin: SettingsPlugin;
@@ -71,5 +72,6 @@ export class BibliotekaSettingTab extends PluginSettingTab {
 
     renderApiSettings(containerEl, this.plugin);
     renderMovieSettings(containerEl, this.app, this.plugin);
+    renderSeriesSettings(containerEl, this.app, this.plugin);
   }
 }

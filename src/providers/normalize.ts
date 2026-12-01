@@ -56,7 +56,7 @@ export function normalizeKinopoisk(
   enabledFields?: MovieField[],
 ): MovieRecord {
   const kpType = (details.type ?? "").toUpperCase();
-  const record = createEmptyMovieRecord(kpType === "TV_SHOW" ? "tv_show" : kpType.includes("TV") || kpType.includes("SERIES") ? "series" : "movie");
+  const record = createEmptyMovieRecord(kpType.includes("TV") || kpType.includes("SERIES") ? "series" : "movie");
   if (fieldEnabled(enabledFields, "title")) record.title = clean(details.nameRu) || clean(details.nameEn) || clean(details.nameOriginal);
   if (fieldEnabled(enabledFields, "originalTitle")) record.originalTitle = clean(details.nameOriginal);
   if (fieldEnabled(enabledFields, "year")) record.year = details.year ?? null;

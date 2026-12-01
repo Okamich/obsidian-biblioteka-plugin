@@ -46,6 +46,8 @@ export interface BibliotekaSettings {
   defaultMediaFolder: string;
   moviesFolder: string;
   movieFileNameTemplate: string;
+  seriesFolder: string;
+  seriesFileNameTemplate: string;
   posterStorageMode: PosterStorageMode;
   posterFolder: string;
   kinopoiskApiKey: string;
@@ -55,9 +57,11 @@ export interface BibliotekaSettings {
   enabledProviders: Record<MovieProviderId, boolean>;
   providerOrder: MovieProviderId[];
   movieFields: Record<MovieField, MovieFieldSetting>;
+  seriesEnabledProviders: Record<MovieProviderId, boolean>;
+  seriesProviderOrder: MovieProviderId[];
+  seriesFields: Record<MovieField, MovieFieldSetting>;
 }
 
-/** Return a validation message when a field property conflicts with plugin-managed or another field property. */
 export function getMovieFieldPropertyError(
   field: MovieField,
   property: string,
@@ -77,7 +81,6 @@ export function getMovieFieldPropertyError(
   return undefined;
 }
 
-/** Repair invalid or conflicting saved property names while preserving valid custom names. */
 export function normalizeMovieFieldSettings(
   savedFields?: Partial<Record<MovieField, Partial<MovieFieldSetting>>>,
 ): Record<MovieField, MovieFieldSetting> {
@@ -115,6 +118,8 @@ export const DEFAULT_SETTINGS: BibliotekaSettings = {
   defaultMediaFolder: "Media",
   moviesFolder: "Media/Movies",
   movieFileNameTemplate: "{{title}} {{year}}",
+  seriesFolder: "Media/Series",
+  seriesFileNameTemplate: "{{title}}",
   posterStorageMode: "local",
   posterFolder: "Media/_posters",
   kinopoiskApiKey: "",
@@ -124,4 +129,10 @@ export const DEFAULT_SETTINGS: BibliotekaSettings = {
   enabledProviders: { kinopoisk: true, omdb: true, tmdb: true },
   providerOrder: ["kinopoisk", "omdb", "tmdb"],
   movieFields: MOVIE_FIELD_DEFAULTS,
+  seriesEnabledProviders: { kinopoisk: true, omdb: true, tmdb: false },
+  seriesProviderOrder: ["kinopoisk", "omdb", "tmdb"],
+  seriesFields: MOVIE_FIELD_ORDER.reduce((fields, field) => {
+    fields[field] = { ...MOVIE_FIELD_DEFAULTS[field] };
+    return fields;
+  }, {} as Record<MovieField, MovieFieldSetting>),
 };

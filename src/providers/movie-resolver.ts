@@ -62,7 +62,7 @@ async function loadKinopoisk(
     && (selection.mediaType === "tv_show"
       ? (item.type ?? "").toUpperCase() === "TV_SHOW"
       : selection.mediaType === "series"
-        ? /TV|SERIES/i.test(item.type ?? "") && (item.type ?? "").toUpperCase() !== "TV_SHOW"
+        ? /TV|SERIES/i.test(item.type ?? "") && true
         : !/TV|SERIES/i.test(item.type ?? "")),
   );
   if (matches.length !== 1) return undefined;

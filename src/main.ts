@@ -18,7 +18,7 @@ export default class BibliotekaPlugin extends Plugin {
       id: "add-media",
       name: "Add media",
       callback: () => {
-        if (!getEnabledProviderIds(this.settings).some((id) => getProviderApiKey(this.settings, id))) {
+        if (![...getEnabledProviderIds(this.settings, "movie"), ...getEnabledProviderIds(this.settings, "series")].some((id) => getProviderApiKey(this.settings, id))) {
           new Notice("Enable at least one provider and add its API key in Biblioteka settings.");
           return;
         }
@@ -48,6 +48,16 @@ export default class BibliotekaPlugin extends Plugin {
       ...(saved?.enabledProviders ?? {}),
     };
     this.settings.movieFields = normalizeMovieFieldSettings(saved?.movieFields);
+    this.settings.seriesFields = normalizeMovieFieldSettings(saved?.seriesFields);
+    this.settings.seriesEnabledProviders = {
+      ...DEFAULT_SETTINGS.seriesEnabledProviders,
+      ...(saved?.seriesEnabledProviders ?? {}),
+    };
+    const savedSeriesOrder = Array.isArray(saved?.seriesProviderOrder) ? saved.seriesProviderOrder : [];
+    this.settings.seriesProviderOrder = [
+      ...savedSeriesOrder.filter((id: string) => id === "kinopoisk" || id === "omdb" || id === "tmdb"),
+      ...DEFAULT_SETTINGS.seriesProviderOrder.filter((id) => !savedSeriesOrder.includes(id)),
+    ];
     const savedOrder = Array.isArray(saved?.providerOrder) ? saved.providerOrder : [];
     this.settings.providerOrder = [
       ...savedOrder.filter((id: string) => id === "kinopoisk" || id === "omdb" || id === "tmdb"),

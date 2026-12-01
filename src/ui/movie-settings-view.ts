@@ -18,12 +18,12 @@ export function renderMovieSettings(containerEl: HTMLElement, app: App, plugin: 
   const group = new SettingGroup(containerEl);
   group.setHeading("Movies");
   const section = group.listEl;
-  section.createEl("p", { text: "Settings for movies and TV series.", cls: "biblioteka-muted" });
+  section.createEl("p", { text: "Settings for movies only. TV series have their own category and settings.", cls: "biblioteka-muted" });
 
   section.createEl("h4", { text: "Folders", cls: "biblioteka-settings-subheading" });
   new Setting(section)
     .setName("Movies folder")
-    .setDesc("Destination folder for movie and TV series notes. Default: Media/Movies.")
+    .setDesc("Destination folder for movie notes. Default: Media/Movies.")
     .addText((text) => {
       text.setPlaceholder("Media/Movies")
         .setValue(plugin.settings.moviesFolder)
