@@ -188,7 +188,7 @@ export const DEFAULT_SETTINGS: BibliotekaSettings = {
   enabledProviders: { kinopoisk: true, omdb: true, tmdb: true },
   providerOrder: ["kinopoisk", "omdb", "tmdb"],
   movieFields: MOVIE_FIELD_DEFAULTS,
-  seriesEnabledProviders: { kinopoisk: true, omdb: true, tmdb: false },
+  seriesEnabledProviders: { kinopoisk: true, omdb: true, tmdb: true },
   seriesProviderOrder: ["kinopoisk", "omdb", "tmdb"],
   seriesFields: SERIES_FIELD_DEFAULTS,
 };
