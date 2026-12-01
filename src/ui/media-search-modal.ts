@@ -164,7 +164,9 @@ export class MediaSearchModal extends Modal {
       const failures: string[] = [];
       const record = await resolveMovieRecord(
         selection,
-        (record.type === "series" ? this.plugin.settings.seriesProviderOrder.filter((id) => this.plugin.settings.seriesEnabledProviders[id]) : this.plugin.settings.providerOrder.filter((id) => this.plugin.settings.enabledProviders[id])),
+        (selection.mediaType === "series"
+          ? this.plugin.settings.seriesProviderOrder.filter((id) => this.plugin.settings.seriesEnabledProviders[id])
+          : this.plugin.settings.providerOrder.filter((id) => this.plugin.settings.enabledProviders[id])),
         {
           kinopoisk: this.plugin.settings.kinopoiskApiKey,
           omdb: this.plugin.settings.omdbApiKey,
@@ -280,8 +282,9 @@ export class MediaSearchModal extends Modal {
   }
 }
 
-function getEnabledMovieFields(settings: BibliotekaSettings): MovieField[] {
-  return MOVIE_FIELD_ORDER.filter((field) => settings.movieFields[field]?.enabled !== false);
+function getEnabledMovieFields(settings: BibliotekaSettings, series = false): MovieField[] {
+  const fields = series ? settings.seriesFields : settings.movieFields;
+  return MOVIE_FIELD_ORDER.filter((field) => fields[field]?.enabled !== false);
 }
 
 function getErrorMessage(error: unknown): string {
