@@ -1,4 +1,4 @@
-import { App, Notice, Plugin, Setting, SettingGroup } from "obsidian";
+import { App, Notice, Setting, SettingGroup } from "obsidian";
 import { MovieProviderId } from "../models/movie";
 import {
   BibliotekaSettings,
