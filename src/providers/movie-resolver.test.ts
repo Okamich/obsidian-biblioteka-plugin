@@ -121,6 +121,7 @@ describe("movie resolver TMDB identity fallback", () => {
   });
 
   it("preserves TV_SHOW as a distinct media type", async () => {
+    mocks.fetchKinopoiskRecord.mockResolvedValueOnce(movieRecord("kinopoisk", "777"));
     const result = await resolveMovieRecord(
       { source: "kinopoisk", id: "777", title: "Test show", year: 2020, mediaType: "tv_show" },
       ["kinopoisk"],
