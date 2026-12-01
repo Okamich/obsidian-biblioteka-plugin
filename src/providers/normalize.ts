@@ -55,7 +55,7 @@ export function normalizeKinopoisk(
   details: KinopoiskDetails,
   staff: KinopoiskStaffItem[] = [],
   enabledFields?: SeriesField[],
-  seasons: KinopoiskSeason[] = [],
+  seasons?: KinopoiskSeason[],
 ): MovieRecord {
   const kpType = (details.type ?? "").toUpperCase();
   const record = createEmptyMovieRecord(kpType.includes("TV") || kpType.includes("SERIES") ? "series" : "movie");
@@ -71,14 +71,16 @@ export function normalizeKinopoisk(
   if (fieldEnabled(enabledFields, "writer")) record.writer = unique(staff.filter((item) => item.professionKey === "WRITER").map((item) => item.nameRu || item.nameEn));
   if (fieldEnabled(enabledFields, "actors")) record.actors = unique(staff.filter((item) => item.professionKey === "ACTOR").slice(0, 10).map((item) => item.nameRu || item.nameEn));
   if (record.type === "series") {
-    const seasonItems = seasons;
-    const episodeItems = seasonItems.flatMap((season) => season.episodes ?? []);
-    if (fieldEnabled(enabledFields, "seasonsCount")) record.seasonsCount = seasonItems.filter((season) => season.number > 0).length;
-    if (fieldEnabled(enabledFields, "episodesCount")) record.episodesCount = episodeItems.length;
-    if (fieldEnabled(enabledFields, "specialsCount")) record.specialsCount = seasonItems.filter((season) => season.number === 0).reduce((sum, season) => sum + (season.episodes?.length ?? 0), 0);
+    if (seasons) {
+      const seasonItems = seasons;
+      const episodeItems = seasonItems.flatMap((season) => season.episodes ?? []);
+      if (fieldEnabled(enabledFields, "seasonsCount")) record.seasonsCount = seasonItems.filter((season) => season.number > 0).length;
+      if (fieldEnabled(enabledFields, "episodesCount")) record.episodesCount = episodeItems.length;
+      if (fieldEnabled(enabledFields, "specialsCount")) record.specialsCount = seasonItems.filter((season) => season.number === 0).reduce((sum, season) => sum + (season.episodes?.length ?? 0), 0);
+      if (fieldEnabled(enabledFields, "firstAirDate")) record.firstAirDate = clean(episodeItems.map((item) => item.releaseDate).filter(Boolean).sort()[0]) || clean(details.premiereWorld) || clean(details.premiereRu);
+      if (fieldEnabled(enabledFields, "lastAirDate")) record.lastAirDate = clean(episodeItems.map((item) => item.releaseDate).filter(Boolean).sort().slice(-1)[0]);
+    }
     if (fieldEnabled(enabledFields, "episodeRuntime") && details.filmLength && details.filmLength > 0) record.episodeRuntime = [details.filmLength];
-    if (fieldEnabled(enabledFields, "firstAirDate")) record.firstAirDate = clean(episodeItems.map((item) => item.releaseDate).filter(Boolean).sort()[0]);
-    if (fieldEnabled(enabledFields, "lastAirDate")) record.lastAirDate = clean(episodeItems.map((item) => item.releaseDate).filter(Boolean).sort().slice(-1)[0]);
     if (fieldEnabled(enabledFields, "startYear")) record.startYear = details.startYear ?? details.year ?? null;
     if (fieldEnabled(enabledFields, "endYear")) record.endYear = details.endYear ?? null;
     if (fieldEnabled(enabledFields, "seriesStatus")) record.seriesStatus = clean(details.productionStatus);
@@ -234,8 +236,8 @@ function parseVotes(value?: string): number | undefined {
 
 export async function fetchKinopoiskRecord(provider: KinopoiskProvider, id: number, enabledFields?: SeriesField[]): Promise<MovieRecord> {
   const details = await provider.getDetails(id);
-  let seasons: KinopoiskSeason[] = [];
-  if (/TV|SERIES/i.test(details.type ?? "")) { try { seasons = (await provider.getSeasons(id)).items ?? []; } catch { /* Season statistics are supplemental. */ } }
+  let seasons: KinopoiskSeason[] | undefined;
+  if (/TV|SERIES/i.test(details.type ?? "")) { try { seasons = (await provider.getSeasons(id)).items ?? []; } catch { /* Season statistics are supplemental; keep unknown values empty. */ } }
   let staff: KinopoiskStaffItem[] = [];
   const needsStaff = ["director", "writer", "actors"].some((field) => fieldEnabled(enabledFields, field as MovieField));
   if (needsStaff) {
