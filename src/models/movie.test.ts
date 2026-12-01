@@ -50,3 +50,27 @@ describe("provider identity accumulation", () => {
     });
   });
 });
+
+describe("series metadata merging", () => {
+  it("merges series-only fields without changing the Movies field set", () => {
+    const target = createEmptyMovieRecord("series");
+    const incoming = createEmptyMovieRecord("series");
+    incoming.seasonsCount = 4;
+    incoming.episodesCount = 36;
+    incoming.episodeRuntime = [45, 60];
+    incoming.seriesStatus = "Ended";
+    mergeMovieRecord(target, incoming, "tmdb");
+    expect(target.seasonsCount).toBe(4);
+    expect(target.episodesCount).toBe(36);
+    expect(target.episodeRuntime).toEqual([45, 60]);
+    expect(target.seriesStatus).toBe("Ended");
+  });
+
+  it("does not replace existing series metadata with missing provider values", () => {
+    const target = createEmptyMovieRecord("series");
+    target.seasonsCount = 3;
+    const incoming = createEmptyMovieRecord("series");
+    mergeMovieRecord(target, incoming, "omdb");
+    expect(target.seasonsCount).toBe(3);
+  });
+});
