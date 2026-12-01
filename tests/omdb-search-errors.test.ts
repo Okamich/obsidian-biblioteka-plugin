@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isOmdbTooManyResultsError } from "../src/services/media-search-service";
+import { isOmdbTooManyResultsError } from "../src/services/omdb-errors";
 
 describe("isOmdbTooManyResultsError", () => {
   it("recognizes OMDb's broad search query response", () => {
@@ -12,4 +12,3 @@ describe("isOmdbTooManyResultsError", () => {
     expect(isOmdbTooManyResultsError(new Error("Request timed out"))).toBe(false);
   });
 });
-
