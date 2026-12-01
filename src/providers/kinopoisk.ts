@@ -44,6 +44,10 @@ export interface KinopoiskDetails {
   posterUrl?: string;
   posterUrlPreview?: string;
   year?: number;
+  startYear?: number;
+  endYear?: number;
+  completed?: boolean;
+  productionStatus?: string;
   filmLength?: number;
   slogan?: string;
   description?: string;
@@ -59,6 +63,22 @@ export interface KinopoiskDetails {
   countries?: Array<{ country?: string }>;
   genres?: Array<{ genre?: string }>;
   productionCompanies?: Array<{ name?: string }>;
+}
+
+export interface KinopoiskSeasonEpisode {
+  seasonNumber?: number;
+  episodeNumber?: number;
+  releaseDate?: string;
+  nameRu?: string;
+  nameEn?: string;
+}
+export interface KinopoiskSeason {
+  number: number;
+  episodes?: KinopoiskSeasonEpisode[];
+}
+export interface KinopoiskSeasonsResponse {
+  total?: number;
+  items?: KinopoiskSeason[];
 }
 
 export class KinopoiskProvider {
@@ -98,6 +118,14 @@ export class KinopoiskProvider {
     }
 
     return response.json as KinopoiskDetails;
+  }
+
+  async getSeasons(filmId: number): Promise<KinopoiskSeasonsResponse> {
+    if (!Number.isInteger(filmId) || filmId <= 0) throw new Error("Invalid Kinopoisk film ID.");
+    const url = new URL(`/api/v2.2/films/${filmId}/seasons`, API_BASE);
+    const response = await requestUrl({ url: url.toString(), method: "GET", headers: this.headers, throw: false });
+    if (response.status < 200 || response.status >= 300) throw new Error(`Kinopoisk seasons API returned HTTP ${response.status}`);
+    return response.json as KinopoiskSeasonsResponse;
   }
 
   async getStaff(filmId: number): Promise<KinopoiskStaffItem[]> {
